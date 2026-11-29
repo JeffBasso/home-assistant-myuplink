@@ -261,7 +261,12 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
     hass.states.async_set("climate.synthetic_offline", "unavailable")
     client = await hass_ws_client(hass)
     await client.send_json({
-        "id": 1, "type": "lovelace/config/save",
+        "id": 1, "type": "lovelace/dashboards/create", "title": "ClimateMaster staging",
+        "url_path": "climatemaster-staging", "show_in_sidebar": True, "require_admin": False,
+    })
+    assert (await client.receive_json())["success"]
+    await client.send_json({
+        "id": 2, "type": "lovelace/config/save", "url_path": "climatemaster-staging",
         "config": {"views": [{"title": "Staging", "path": "staging", "cards": [
             {"type": "custom:climatemaster-hvac-card", "equipment_entity": model_id},
             {"type": "custom:climatemaster-diagnostics-card", "equipment_entity": model_id},

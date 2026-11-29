@@ -26,8 +26,16 @@ try {
     }, { origin, token });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("websocket", (socket) => socket.on("framereceived", ({ payload }) => {
+      try {
+        const message = JSON.parse(payload);
+        if (message.type === "result" && !message.success) errors.push(message.error?.code || "WebSocket result failed");
+      } catch {
+        // Ignore non-JSON frames.
+      }
+    }));
     try {
-      await page.goto(origin + "/lovelace/staging");
+      await page.goto(origin + "/climatemaster-staging/staging");
       await page.getByRole("heading", { name: "Synthetic Equipment" }).waitFor({ timeout: 25000 });
       await page.getByRole("heading", { name: "Equipment diagnostics" }).waitFor();
       await page.getByRole("heading", { name: "Simulated water heater" }).waitFor();
@@ -48,7 +56,7 @@ try {
       });
       assert.deepEqual(editors, [true, true, true]);
       await page.screenshot({ path: `${output}/${layout}.png`, fullPage: true });
-      assert.equal(new URL(page.url()).pathname, "/lovelace/staging");
+      assert.equal(new URL(page.url()).pathname, "/climatemaster-staging/staging");
       if (layout === "mobile") {
         await hvac.locator(".mode-select").selectOption("heat");
         await hvac.getByText(/Awaiting (equipment telemetry|thermostat update)/).waitFor({ timeout: 5000 });
