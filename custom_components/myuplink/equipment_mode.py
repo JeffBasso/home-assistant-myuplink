@@ -173,7 +173,7 @@ class EquipmentModeCoordinator:
         targets = [initiator]
         if mode in _SHARED_MODES:
             if model.missing_device_ids or any(
-                not device.zones_fresh or not device.parameters_fresh
+                not device.zones_fresh
                 or device.connection_state != "Connected" or not device.zones
                 for device in model.devices
             ):

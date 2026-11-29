@@ -151,3 +151,8 @@ class EquipmentModeTests(IsolatedAsyncioTestCase):
         self.coordinator.data = self.snapshot()
         await self.commands.async_set_mode("down", 1, "cool")
         self.assertEqual(self.patch.await_count, 4)
+
+    async def test_fresh_zone_data_is_independent_of_parameter_availability(self):
+        self.coordinator.data[0].devices[0].parameters_fresh = False
+        await self.commands.async_set_mode("down", 1, "cool")
+        self.assertEqual(self.patch.await_count, 2)

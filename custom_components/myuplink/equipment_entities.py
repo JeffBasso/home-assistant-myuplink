@@ -160,6 +160,11 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
     _attr_name = "Equipment Model"
     _attr_entity_registry_enabled_default = True
 
+    def __init__(self, coordinator, entry, equipment_id: str) -> None:
+        super().__init__(coordinator, entry, equipment_id)
+        self._known_zone_modes: dict[str, tuple[str, ...]] = {}
+        self._known_points: set[int] = set()
+
     @property
     def unique_id(self) -> str:
         return f"{DOMAIN}_equipment_{self._equipment_id}_model"
@@ -175,6 +180,12 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
             return {"equipment_id": self._equipment_id, "freshness": "unavailable"}
 
         registry = er.async_get(self.hass)
+        for zone in model.zones:
+            if zone.available and zone.supported_modes:
+                self._known_zone_modes[zone.key] = zone.supported_modes
+        self._known_points.update(
+            point for point in model.parameter_sources if point in POINT_NAMES
+        )
         zones = [
             {
                 "key": zone.key,
@@ -195,6 +206,12 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
                 "activity": None,
                 "activity_source": None,
                 "capabilities": sorted(zone.capabilities),
+                "mode_capabilities": {
+                    "readable": list(self._known_zone_modes.get(zone.key, ())),
+                    "writable": list(zone.writable_modes) if zone.available else [],
+                    "available": zone.available,
+                    "unverified": bool(zone.climate_entity_id or not zone.supported_modes),
+                },
             }
             for zone in model.zones
         ]
@@ -230,6 +247,13 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
                 if zone["climate_entity_id"]
             ],
             "capabilities": sorted(model.capabilities),
+            "capability_inventory": {
+                "readable_parameter_ids": sorted(self._known_points),
+                "available_parameter_ids": sorted(self._known_points.intersection(model.parameter_sources)),
+                "unverified_parameter_ids": sorted(POINT_NAMES.keys() - self._known_points),
+                "writable_parameter_ids": [],
+                "known_zone_modes": self._known_zone_modes.copy(),
+            },
             "firmware_versions": model.firmware_versions,
             "measurements": measurements,
             "loop_temperature_difference": loop_temperature_difference(model),
