@@ -75,7 +75,7 @@ Writes are serialized by equipment on the native climate service path. The exist
 
 ## HVAC controls checkpoint
 
-The card offers a native mode selector for fresh, available thermostats. Standalone selection works without an Equipment Model. The model can link integration-owned climates through exact registry identity, while explicit external bindings take precedence. Missing acknowledgment is surfaced on a later HA update and can be retried. Native fan and humidity writes still require source capability evidence.
+The card offers a native mode selector for fresh, available thermostats. Standalone selection works without an Equipment Model. The model can link integration-owned climates through exact registry identity, while explicit external bindings take precedence. Missing acknowledgment is surfaced on a later HA update and can be retried. The card exposes fan and humidity actions only when the selected HA climate entity advertises the corresponding feature, and validates native options or target range and step. The myUplink zone platform still requires verified point ownership before advertising either feature.
 
 ## Diagnostics checkpoint
 

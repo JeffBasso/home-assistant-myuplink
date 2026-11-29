@@ -344,3 +344,32 @@ test("diagnostics renders calculated loop difference separately from native poin
   card.hass = { states: { "sensor.equipment": state } };
   assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div>Unavailable/);
 });
+
+test("fan and humidity use only advertised native capabilities and ranges", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const id = five[0];
+  const calls = [];
+  const state = climate(id, 70, 42, 71);
+  card.setConfig({ zones: [id] });
+  const hass = { states: { [id]: state }, callService: async (...args) => calls.push(args) };
+  card.hass = hass;
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /data-kind="fan_mode"/);
+  state.attributes = { ...state.attributes, supported_features: 13, fan_mode: "auto",
+    fan_modes: ["auto", "high"], humidity: 45, min_humidity: 30, max_humidity: 65,
+    target_humidity_step: 5 };
+  card.hass = hass;
+  assert.match(card.shadowRoot.innerHTML, /data-kind="fan_mode"/);
+  assert.match(card.shadowRoot.innerHTML, /data-kind="humidity"/);
+  assert.equal(await card._setZoneEnvironment(id, "fan_mode", "unknown"), false);
+  assert.equal(await card._setZoneEnvironment(id, "humidity", 46), false);
+  assert.equal(await card._setZoneEnvironment(id, "humidity", 70), false);
+  assert.equal(await card._setZoneEnvironment(id, "fan_mode", "high"), true);
+  state.attributes.fan_mode = "high";
+  state.last_updated = new Date().toISOString();
+  card.hass = hass;
+  assert.equal(await card._setZoneEnvironment(id, "humidity", 50), true);
+  assert.deepEqual(calls.map(([domain, service]) => [domain, service]), [
+    ["climate", "set_fan_mode"], ["climate", "set_humidity"],
+  ]);
+});

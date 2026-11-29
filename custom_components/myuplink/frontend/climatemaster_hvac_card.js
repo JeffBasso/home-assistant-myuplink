@@ -1,6 +1,9 @@
 /* ClimateMaster card. Zone controls use native HA climate services; shared modes are coordinated by the native backend when configured. */
 const CARD_TYPE = "climatemaster-hvac-card";
 const MODE_REQUEST_TIMEOUT_MS = 12 * 60 * 1000;
+const TARGET_TEMPERATURE_FEATURE = 1;
+const TARGET_HUMIDITY_FEATURE = 4;
+const FAN_MODE_FEATURE = 8;
 const MAX_STALE_MS = 25 * 60 * 1000;
 
 class ClimateMasterHvacCard extends HTMLElement {
@@ -50,9 +53,9 @@ class ClimateMasterHvacCard extends HTMLElement {
       const state = this._state(entityId);
       const changedAt = Date.parse(state?.last_updated || state?.last_changed || "");
       if (!state || !Number.isFinite(changedAt) || changedAt < pending.issuedAt) continue;
-      const actual = pending.kind === "temperature"
-        ? Number(state.attributes?.temperature)
-        : String(state.state || "").toLowerCase();
+      const actual = pending.kind === "mode"
+        ? String(state.state || "").toLowerCase()
+        : state.attributes?.[pending.kind];
       if (actual === pending.value) this._pending.delete(entityId);
     }
   }
@@ -82,7 +85,7 @@ class ClimateMasterHvacCard extends HTMLElement {
     const attrs = state.attributes || {};
     const supported = Number(attrs.supported_features);
     if (attrs.temperature == null || !Number.isFinite(Number(attrs.temperature)) ||
-        !Number.isFinite(supported) || (supported & 1) !== 1) return false;
+        !Number.isFinite(supported) || !(supported & TARGET_TEMPERATURE_FEATURE)) return false;
     const step = Number(attrs.target_temp_step);
     const minimum = Number(attrs.min_temp);
     const maximum = Number(attrs.max_temp);
@@ -108,6 +111,35 @@ class ClimateMasterHvacCard extends HTMLElement {
         !modes.map((item) => String(item).toLowerCase()).includes(mode)) return false;
     return this._dispatchClimate(entityId, "set_hvac_mode", { hvac_mode: mode },
       { kind: "mode", value: mode });
+  }
+  _environmentCapabilities(attrs) {
+    const features = Number(attrs.supported_features);
+    const fanModes = (features & FAN_MODE_FEATURE) && Array.isArray(attrs.fan_modes)
+      ? attrs.fan_modes.filter((item) => typeof item === "string" && item.length) : [];
+    const values = [attrs.min_humidity, attrs.max_humidity, attrs.target_humidity_step, attrs.humidity];
+    const [minimum, maximum, step, target] = values;
+    const humidity = (features & TARGET_HUMIDITY_FEATURE) && values.every(Number.isFinite) &&
+      minimum >= 0 && maximum <= 100 && maximum > minimum && step > 0 && target >= minimum && target <= maximum
+      ? { minimum, maximum, step, target } : null;
+    return { fanModes, humidity };
+  }
+  async _setZoneEnvironment(entityId, kind, value) {
+    const state = this._state(entityId);
+    if (!state || !this._fresh(state) || ["unknown", "unavailable"].includes(state.state)) return false;
+    const attrs = state.attributes || {};
+    const { fanModes, humidity } = this._environmentCapabilities(attrs);
+    if (kind === "fan_mode" && fanModes.includes(value) && value !== attrs.fan_mode) {
+      return this._dispatchClimate(entityId, "set_fan_mode", { fan_mode: value }, { kind, value });
+    }
+    if (kind === "humidity" && humidity && Number.isFinite(value) &&
+        value >= humidity.minimum && value <= humidity.maximum && value !== humidity.target) {
+      const steps = (value - humidity.minimum) / humidity.step;
+      if (Math.abs(steps - Math.round(steps)) < 1e-8) {
+        return this._dispatchClimate(entityId, "set_humidity", { humidity: value }, { kind, value });
+      }
+    }
+    this._render();
+    return false;
   }
   _modeLabel(value) {
     const normalized = String(value || "").toLowerCase();
@@ -182,8 +214,20 @@ class ClimateMasterHvacCard extends HTMLElement {
           ${nativeModes.map((item) => `<option value="${this._escape(item)}" ${item === climateMode ? "selected" : ""}>${this._escape(this._modeLabel(item))}</option>`).join("")}
         </select>`
         : this._escape(this._modeLabel(climateFresh ? climateMode : zone.mode));
+      const { fanModes, humidity: humidityTarget } = this._environmentCapabilities(attrs);
+      const environmentDisabled = pending && !pending.failed ? "disabled" : "";
+      const environment = writable && this._hass?.callService && (fanModes.length || humidityTarget)
+        ? `<div class="environment">
+          ${fanModes.length ? `<label>Fan <select class="environment-input" data-kind="fan_mode" data-entity="${this._escape(entityId)}" aria-label="${this._escape(name)} fan mode" ${environmentDisabled}>
+            ${fanModes.includes(attrs.fan_mode) ? "" : '<option value="" selected disabled>Unknown</option>'}
+            ${fanModes.map((item) => `<option value="${this._escape(item)}" ${item === attrs.fan_mode ? "selected" : ""}>${this._escape(item)}</option>`).join("")}
+          </select></label>` : ""}
+          ${humidityTarget ? `<label>Humidity target <input class="environment-input" data-kind="humidity" data-entity="${this._escape(entityId)}"
+            aria-label="${this._escape(name)} humidity target" type="number" min="${humidityTarget.minimum}" max="${humidityTarget.maximum}"
+            step="${humidityTarget.step}" value="${humidityTarget.target}" ${environmentDisabled}>%</label>` : ""}
+        </div>` : "";
       const canAdjust = Boolean(writable && Number.isFinite(number(attrs.temperature)) &&
-        Number.isFinite(features) && (features & 1) === 1 &&
+        Number.isFinite(features) && (features & TARGET_TEMPERATURE_FEATURE) &&
         Number.isFinite(Number(attrs.target_temp_step)) && Number(attrs.target_temp_step) > 0 &&
         Number.isFinite(Number(attrs.min_temp)) && Number.isFinite(Number(attrs.max_temp)));
       const canToggle = Boolean(writable && this._hass?.callService &&
@@ -196,6 +240,7 @@ class ClimateMasterHvacCard extends HTMLElement {
         <span class="reading"><b>${renderedValue(humidity, "%")}</b><small>RH</small></span>
         <span class="reading target"><button class="zone-action adjust" data-action="down" data-entity="${this._escape(entityId || "")}" aria-label="Decrease ${this._escape(name)} setpoint" ${canAdjust && (!pending || pending.failed) ? "" : "disabled"}>−</button><b>${renderedValue(target, unit)}</b><button class="zone-action adjust" data-action="up" data-entity="${this._escape(entityId || "")}" aria-label="Increase ${this._escape(name)} setpoint" ${canAdjust && (!pending || pending.failed) ? "" : "disabled"}>+</button><small>Setpoint</small></span>
         <span class="mode">${modeControl}</span>
+        ${environment}
         ${pending ? `<small class="pending">${pendingLabel}</small>` : ""}
       </article>`;
     }).join("");
@@ -214,6 +259,11 @@ class ClimateMasterHvacCard extends HTMLElement {
       button.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-more-info", {
         bubbles: true, composed: true, detail: { entityId: button.dataset.entity },
       }))));
+    this.shadowRoot.querySelectorAll(".environment-input").forEach((input) =>
+      input.addEventListener("change", () => {
+        const kind = input.dataset.kind;
+        this._setZoneEnvironment(input.dataset.entity, kind, kind === "humidity" ? input.valueAsNumber : input.value);
+      }));
     this.shadowRoot.querySelectorAll(".mode-select").forEach((select) =>
       select.addEventListener("change", () => this._setZoneMode(select.dataset.entity, select.value)));
     this.shadowRoot.querySelectorAll(".zone-action").forEach((button) =>
@@ -254,7 +304,10 @@ class ClimateMasterHvacCard extends HTMLElement {
       .reading b{font-size:16px}.reading small{font-size:10px}.mode{font-size:12px;color:var(--secondary-text-color)}
       footer{font-size:10px;color:var(--secondary-text-color);padding:3px 2px}.empty{color:var(--secondary-text-color);padding:10px}
       @keyframes cm-pulse{0%,100%{box-shadow:0 0 1px currentColor}50%{box-shadow:0 0 7px currentColor}}
-      .mode-select{max-width:100%;font:inherit;color:inherit;background:var(--card-background-color,#0c1721);border:1px solid var(--edge);border-radius:4px}
+      .environment{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap}
+      .environment label{display:flex;gap:4px;align-items:center;font-size:12px}
+      .environment input{max-width:65px}
+      .environment-input,.mode-select{max-width:100%;font:inherit;color:inherit;background:var(--card-background-color,#0c1721);border:1px solid var(--edge);border-radius:4px}
       @keyframes cm-fan-spin{to{transform:rotate(360deg)}}
       @media(prefers-reduced-motion:reduce){.pulse,.fan-spin{animation:none}}
       @media(max-width:600px){.labels{display:none}.zone{grid-template-columns:minmax(78px,1fr) 42px minmax(45px,.55fr);gap:3px 5px;padding:4px 6px}
