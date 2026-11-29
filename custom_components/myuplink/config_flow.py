@@ -66,6 +66,12 @@ def get_smart_home_zone_device_options(config_entry: ConfigEntry) -> list[dict[s
             discovered.setdefault(
                 str(device_id), f"{device_id} (temporarily unavailable)"
             )
+    for group in config_entry.options.get(CONF_EQUIPMENT_GROUPS, ()):
+        if isinstance(group, dict):
+            for device_id in group.get("device_ids", ()):
+                discovered.setdefault(
+                    str(device_id), f"{device_id} (temporarily unavailable)"
+                )
 
     return [
         {"value": device_id, "label": name}
