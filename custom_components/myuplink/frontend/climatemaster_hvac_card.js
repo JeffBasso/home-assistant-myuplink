@@ -311,7 +311,7 @@ class ClimateMasterHvacCard extends HTMLElement {
       @keyframes cm-fan-spin{to{transform:rotate(360deg)}}
       @media(prefers-reduced-motion:reduce){.pulse,.fan-spin{animation:none}}
       @media(max-width:600px){.labels{display:none}.zone{grid-template-columns:minmax(78px,1fr) 42px minmax(45px,.55fr);gap:3px 5px;padding:4px 6px}
-      .zone-name{grid-area:1/1}.status{grid-area:1/2/2/4;justify-self:end;font-size:10px}.zone .reading:nth-of-type(2){grid-area:2/1}.zone .reading:nth-of-type(3){grid-area:2/2}.zone .reading:nth-of-type(4){grid-area:2/3}.zone .mode{display:none}
+      .zone-name{grid-area:1/1}.status{grid-area:1/2/2/4;justify-self:end;font-size:10px}.zone .reading:nth-of-type(2){grid-area:2/1}.zone .reading:nth-of-type(3){grid-area:2/2}.zone .reading:nth-of-type(4){grid-area:2/3}.zone .mode{grid-area:3/3;justify-self:end}
       .reading{display:flex;align-items:baseline;gap:4px}.reading b{font-size:15px}.reading small{font-size:9px}
       .summary>div{gap:3px;padding:4px 2px}.summary ha-icon{--mdc-icon-size:16px}.summary b{font-size:11px}.summary small{font-size:9px}}
     `;

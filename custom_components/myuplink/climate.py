@@ -136,5 +136,5 @@ class MyUplinkZoneClimateEntity(MyUplinkZoneEntity, ClimateEntity):
         ):
             return
         await self._zone.update_zone_property("mode", mode)
-        self._attr_hvac_mode = hvac_mode
+        self._update_from_zone(self._zone)
         self.async_write_ha_state()
