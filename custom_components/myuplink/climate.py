@@ -15,8 +15,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import Device, System, Zone
-from .const import DOMAIN
+from .const import CONF_EQUIPMENT_GROUPS, DOMAIN
 from .entity import MyUplinkZoneEntity
+from .equipment_model import get_zone_climate_bindings
 
 THERMOSTAT_MODE_MAP: dict[str, HVACMode] = {
     "off": HVACMode.OFF,
@@ -41,6 +42,9 @@ async def async_setup_entry(
 
     coordinator = entry.runtime_data
     entities: list[ClimateEntity] = []
+    bound_zones = get_zone_climate_bindings(
+        entry.options.get(CONF_EQUIPMENT_GROUPS, [])
+    )
 
     for system in coordinator.data:
         system: System
@@ -48,7 +52,10 @@ async def async_setup_entry(
             device: Device
             for zone in device.zones:
                 zone: Zone
-                if not zone.is_command_only:
+                if (
+                    not zone.is_command_only
+                    and f"{device.id}:{zone.id}" not in bound_zones
+                ):
                     entities.append(
                         MyUplinkZoneClimateEntity(coordinator, device, zone)
                     )
