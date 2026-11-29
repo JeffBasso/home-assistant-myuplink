@@ -289,6 +289,10 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
             "equipment_id": model.equipment_id,
             "equipment_name": model.name,
             "equipment_type": model.equipment_type,
+            "association_evidence": {
+                "equipment": "user_confirmed_device_selection",
+                "zones": "native_device_smart_home_zones",
+            },
             "device_ids": list(model.device_ids),
             "available_device_ids": list(model.available_device_ids),
             "unavailable_device_ids": list(model.unavailable_device_ids),

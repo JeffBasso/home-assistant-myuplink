@@ -202,8 +202,16 @@ class ClimateMasterHvacCard extends HTMLElement {
       const powerIcon = climateMode === "off" ? "mdi:power-off" : "mdi:power";
       const powerLabel = climateMode === "off" ? "Enable zone" : "Disable zone";
       const pending = entityId && this._pending.get(entityId);
-      const pendingLabel = pending ? (pending.failed ? (pending.timedOut ? "Confirmation timed out" : "Command failed") :
-        pending.submitted ? "Awaiting thermostat update" : "Sending command…") : "";
+      const acknowledgment = {
+        awaiting_telemetry: "Awaiting equipment telemetry",
+        confirmed: "Equipment mode confirmed",
+        uncertain: "Equipment mode delivery uncertain",
+        partial_or_conflicting: "Equipment mode partially applied or conflicting",
+        expired: "Equipment mode confirmation expired",
+      }[attrs.equipment_mode_request?.status];
+      const pendingLabel = acknowledgment || (pending ? (pending.failed
+        ? (pending.timedOut ? "Confirmation timed out" : "Command failed")
+        : pending.submitted ? "Awaiting thermostat update" : "Sending command…") : "");
       const features = Number(attrs.supported_features);
       const nativeModes = Array.isArray(attrs.hvac_modes)
         ? attrs.hvac_modes.map((item) => String(item).toLowerCase()) : [];
@@ -242,7 +250,7 @@ class ClimateMasterHvacCard extends HTMLElement {
         <span class="reading target"><button class="zone-action adjust" data-action="down" data-entity="${this._escape(entityId || "")}" aria-label="Decrease ${this._escape(name)} setpoint" ${canAdjust && (!pending || pending.failed) ? "" : "disabled"}>−</button><b>${renderedValue(target, unit)}</b><button class="zone-action adjust" data-action="up" data-entity="${this._escape(entityId || "")}" aria-label="Increase ${this._escape(name)} setpoint" ${canAdjust && (!pending || pending.failed) ? "" : "disabled"}>+</button><small>Setpoint</small></span>
         <span class="mode">${modeControl}</span>
         ${environment}
-        ${pending ? `<small class="pending">${pendingLabel}</small>` : ""}
+        ${pendingLabel ? `<small class="pending">${pendingLabel}</small>` : ""}
       </article>`;
     }).join("");
     this.shadowRoot.innerHTML = `<style>${ClimateMasterHvacCard.styles}</style><ha-card>

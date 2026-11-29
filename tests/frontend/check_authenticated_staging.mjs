@@ -51,7 +51,7 @@ try {
       assert.equal(new URL(page.url()).pathname, "/lovelace/staging");
       if (layout === "mobile") {
         await hvac.locator(".mode-select").selectOption("heat");
-        await hvac.getByText("Awaiting thermostat update").waitFor({ timeout: 5000 });
+        await hvac.getByText(/Awaiting (equipment telemetry|thermostat update)/).waitFor({ timeout: 5000 });
       }
     } catch (error) {
       console.error(JSON.stringify({ layout, path: new URL(page.url()).pathname, errors,

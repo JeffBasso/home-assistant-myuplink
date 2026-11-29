@@ -373,3 +373,17 @@ test("fan and humidity use only advertised native capabilities and ranges", asyn
     ["climate", "set_fan_mode"], ["climate", "set_humidity"],
   ]);
 });
+
+test("renders backend mode acknowledgment without a new user action", () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const id = five[0];
+  card.setConfig({ zones: [id] });
+  const state = climate(id, 70, 42, 71);
+  state.attributes.equipment_mode_request = { status: "confirmed" };
+  card.hass = { states: { [id]: state } };
+  assert.match(card.shadowRoot.innerHTML, /Equipment mode confirmed/);
+  state.attributes.equipment_mode_request = { status: "expired" };
+  card.hass = { states: { [id]: state } };
+  assert.match(card.shadowRoot.innerHTML, /Equipment mode confirmation expired/);
+});
