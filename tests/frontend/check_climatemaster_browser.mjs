@@ -27,9 +27,9 @@ try {
     assert.equal(await page.locator("climatemaster-hvac-card .zone").count(), 5);
     await page.screenshot({ path: `artifacts/climatemaster-${name}.png`, fullPage: true });
     const zone = page.locator("climatemaster-hvac-card .zone").first();
-    await zone.getByRole("combobox").selectOption("cool");
-    assert.equal(await zone.getByRole("combobox").inputValue(), "cool");
-    await zone.getByRole("button", { name: "Increase Living Room setpoint" }).click();
+    await page.locator('.equipment-mode[data-mode="cool"]').click();
+    assert.equal(await page.locator('.equipment-mode[data-mode="cool"]').getAttribute("aria-pressed"), "true");
+    await zone.getByRole("button", { name: "Increase Living Room temperature setpoint" }).click();
     assert.match(await zone.locator(".target").innerText(), /72°F/);
     await assertFitsViewport(page, `HVAC ${name}`);
 

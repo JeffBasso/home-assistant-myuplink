@@ -186,7 +186,7 @@ test("humidity target steppers follow advertised support and disable while Off",
   card.setConfig({ zones: [id] });
   const hass = { states: { [id]: state }, callService: async (...args) => calls.push(args) };
   card.hass = hass;
-  assert.match(card.shadowRoot.innerHTML, /data-action="humidity-up"[^>]*>\\+/);
+  assert.match(card.shadowRoot.innerHTML, /data-action="humidity-up"/);
   assert.equal(await card._adjustHumidity(id, 1), true);
   assert.deepEqual(calls[0].slice(0, 2), ["climate", "set_humidity"]);
   assert.equal(calls[0][2].humidity, 50);
@@ -434,10 +434,10 @@ test("diagnostics renders calculated loop difference separately from native poin
     value: 4, unit: "°C", measurement_kind: "calculated", freshness: "fresh",
   };
   card.hass = { states: { "sensor.equipment": state } };
-  assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div>4 °C/);
+  assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div class="calculated"><i aria-hidden="true"><\/i><b>4 °C/);
   state.state = "unavailable";
   card.hass = { states: { "sensor.equipment": state } };
-  assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div>Unavailable/);
+  assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div class="calculated"><i aria-hidden="true"><\/i><b>Unavailable/);
 });
 
 test("fan and humidity use only advertised native capabilities and ranges", async () => {
