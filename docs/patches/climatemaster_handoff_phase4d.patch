@@ -1,6 +1,6 @@
 --- a/packages/climatemaster_handoff.md
 +++ b/packages/climatemaster_handoff.md
-@@ -374,28 +374,88 @@
+@@ -374,28 +374,92 @@
 -## Development sequence and Phase 4C infrastructure checkpoint
 -
 -### Phase gates
@@ -83,6 +83,10 @@
 +Provision native climate entities for verified zones, a phantom equipment device with shared diagnostics, and native water-heater entities only for confirmed DHW features. Use HA device registry identifiers and parent links only when physical associations are verified. Add only supported sensor/number/select/switch capabilities. All entities consume the same coordinator data and shared command scheduler. Equipment firmware retains environmental and safety control; no new climate control loop is introduced. DHW remains outside space-mode synchronization. Any later mode synchronization is explicit opt-in, with no master and no setpoint copying.
 +
 +Native integration platforms and device relationships replace blueprints and equipment YAML for new installs. Keep the current YAML climates as legacy entities until their migration, stable entity IDs, recorder continuity, and absence of duplicate writable controls are proven. If safe registry/history adoption cannot be demonstrated, bind the legacy climate entity into the resolved equipment model instead of accepting a changed entity ID.
++
++### Component boundaries and upstream path
++
++Keep one myUplink config entry and OAuth session. The generic transport, quota scheduler, metadata cache, coordinator, and reusable telemetry entities remain separately reviewable and upstreamable. ClimateMaster-specific capability normalization, association resolution, virtual equipment devices, optional mode-coordination policy, DHW semantics, and Lovelace cards remain in a ClimateMaster product adapter within the same installed integration package. This avoids a second integration/auth flow and keeps product assumptions out of general myUplink code.
 +
 +### Proposed frontend and deployment
 +
