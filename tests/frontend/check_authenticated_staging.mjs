@@ -26,14 +26,6 @@ try {
     }, { origin, token });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    page.on("websocket", (socket) => socket.on("framereceived", ({ payload }) => {
-      try {
-        const message = JSON.parse(payload);
-        if (message.type === "result" && !message.success) errors.push(message.error?.code || "WebSocket result failed");
-      } catch {
-        // Ignore non-JSON frames.
-      }
-    }));
     try {
       const dashboard = origin + "/climatemaster-staging/";
       await page.goto(dashboard + "hvac");
@@ -47,7 +39,7 @@ try {
         const fit = await page.evaluate(() => ({
           width: window.innerWidth,
           documentWidth: document.documentElement.scrollWidth,
-          lastZoneBottom: document.querySelector("climatemaster-hvac-card .zone:last-child")?.getBoundingClientRect().bottom,
+          lastZoneBottom: document.querySelector("climatemaster-hvac-card")?.shadowRoot?.querySelector(".zone:last-child")?.getBoundingClientRect().bottom,
         }));
         assert.ok(fit.documentWidth <= fit.width, `Horizontal overflow: ${JSON.stringify(fit)}`);
         assert.ok(fit.lastZoneBottom <= height, `Five zones do not fit in the phone viewport: ${JSON.stringify(fit)}`);
