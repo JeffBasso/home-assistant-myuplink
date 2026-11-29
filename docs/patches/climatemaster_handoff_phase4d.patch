@@ -1,6 +1,6 @@
 --- a/packages/climatemaster_handoff.md
 +++ b/packages/climatemaster_handoff.md
-@@ -374,28 +374,92 @@
+@@ -374,28 +374,101 @@
 -## Development sequence and Phase 4C infrastructure checkpoint
 -
 -### Phase gates
@@ -72,7 +72,7 @@
 +- Installed HA is Core 2026.11.3 / frontend 20261028.8. The instance has storage-mode dashboards for ClimateMaster HVAC, Hot Water, and Diagnostics, an inline 14.5 KB operations card, and Bubble Card 3.4.3.
 +- The myUplink candidate creates Smart Home Zone climate entities from its existing coordinator snapshot. The current climate platform exposes discovered HVAC modes and target temperature, reads temperature/humidity/setpoints, and writes zone mode/setpoint. It does not yet provide the complete equipment/zone model or approved operational UI.
 +- Production still has five Template Climate entities in `packages/climatemaster.yaml` and a single manually maintained membership definition in `packages/climatemaster_equipment.yaml`. The entity identities and history must survive migration.
-+- Existing registry evidence has no physical parent-device links for the five downstairs iGates. Basement Landing hosting shared indexed points does not prove parentage or master status. Zone response-level association remains unverified.
++- Existing registry evidence shows no verified Parent Device/Child Device relationships among the five downstairs iGates. Basement Landing hosting shared indexed points does not prove Equipment Model membership. Zone response-level association remains unverified; no master thermostat is defined.
 +
 +### Proposed backend
 +
@@ -80,17 +80,26 @@
 +
 +Make the config entry the sole authority for confirmed equipment membership and user overrides. Prefer verified API hierarchy; ask the user only where association is ambiguous. Retain confirmed identities and memberships through temporary outages. Model reconciliation is idempotent: add newly discovered devices/capabilities, keep temporarily missing entities registered but unavailable, and never erase history or user mappings automatically.
 +
-+Provision native climate entities for verified zones, a phantom equipment device with shared diagnostics, and native water-heater entities only for confirmed DHW features. Use HA device registry identifiers and parent links only when physical associations are verified. Add only supported sensor/number/select/switch capabilities. All entities consume the same coordinator data and shared command scheduler. Equipment firmware retains environmental and safety control; no new climate control loop is introduced. DHW remains outside space-mode synchronization. Any later mode synchronization is explicit opt-in, with no master and no setpoint copying.
++Provision native climate entities for verified zones, an HVAC Equipment Device for each confirmed physical unit, and native water-heater entities only for confirmed DHW features. Expose it as a Parent Device only when verified Child Devices are associated. Add only supported sensor/number/select/switch capabilities. All entities consume the same coordinator data and shared command scheduler. Equipment firmware retains environmental and safety control; no new climate control loop is introduced. DHW remains outside space-mode synchronization. Any later mode synchronization is explicit opt-in, with no master thermostat and no setpoint copying.
 +
-+Native integration platforms and device relationships replace blueprints and equipment YAML for new installs. Keep the current YAML climates as legacy entities until their migration, stable entity IDs, recorder continuity, and absence of duplicate writable controls are proven. If safe registry/history adoption cannot be demonstrated, bind the legacy climate entity into the resolved equipment model instead of accepting a changed entity ID.
++Native integration platforms and device relationships replace blueprints and equipment YAML for new installs. Keep the current YAML climates as legacy entities until their migration, stable entity IDs, recorder continuity, and absence of duplicate writable controls are proven. If safe registry/history adoption cannot be demonstrated, bind the legacy climate entity into the Equipment Model instead of accepting a changed entity ID.
 +
 +### Component boundaries and upstream path
 +
-+Keep one myUplink config entry and OAuth session. The generic transport, quota scheduler, metadata cache, coordinator, and reusable telemetry entities remain separately reviewable and upstreamable. ClimateMaster-specific capability normalization, association resolution, virtual equipment devices, optional mode-coordination policy, DHW semantics, and Lovelace cards remain in a ClimateMaster product adapter within the same installed integration package. This avoids a second integration/auth flow and keeps product assumptions out of general myUplink code.
++Keep one myUplink config entry and OAuth session. The generic transport, quota scheduler, metadata cache, coordinator, and reusable telemetry entities remain separately reviewable and upstreamable. ClimateMaster-specific Equipment Model capability normalization, association resolution, HVAC Equipment Device creation, optional mode-coordination policy, DHW semantics, and Lovelace cards remain in a ClimateMaster product adapter within the same installed integration package. This avoids a second integration/auth flow and keeps product assumptions out of general myUplink code.
++
++### Canonical terminology and registry mapping
++
++- **Equipment Model** is the single authoritative internal representation of equipment, confirmed membership, capabilities, and saved association overrides.
++- **HVAC Equipment Device** is the Home Assistant device-registry entry for a confirmed physical HVAC unit. It is a **Parent Device** only when verified thermostat Child Devices link to it.
++- **Child Device** is an associated thermostat device only after the physical relationship is verified. Otherwise keep its device entry independent; do not infer a parent.
++- Source naming uses `EquipmentModel` and `HVACEquipmentDevice`. Do not introduce `Phantom*` classes, variables, options, labels, or translations. Configuration labels use “Equipment Model,” “HVAC Equipment Device,” “Parent Device,” and “Child Device.”
++- Under Core 2026.11.3, use `DeviceInfo` with stable identifiers for the HVAC Equipment Device and `ChildDeviceInfo(parent_device_id=...)` for a verified child. Register the parent first, in the same config entry/subentry. Do not add new `via_device` use; Core marks that field deprecated. See https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/device_registry.py.
++- Do not change existing entity IDs or unique IDs to standardize labels. No master thermostat is defined.
 +
 +### Proposed frontend and deployment
 +
-+Use one integration-shipped frontend module with visual-editor Lovelace cards sharing the same entity/equipment model: equipment operations with dynamic zones, individual zone, domestic hot water, and diagnostics. Package the approved responsive operational/diagnostic designs; reuse Bubble Card for detail popups if useful. Do not require a permanent sidebar panel. Core 2026.11.3 has `frontend.add_extra_js_url` / `remove_extra_js_url` for custom integration modules. Each card exposes a card-picker editor and configuration stub, avoiding manual YAML.
++Use one integration-shipped frontend module with visual-editor Lovelace cards sharing the same HA entities and Equipment Model: equipment operations with dynamic zones, individual zone, domestic hot water, and diagnostics. Package the approved responsive operational/diagnostic designs; reuse Bubble Card for detail popups if useful. Do not require a permanent sidebar panel. Core 2026.11.3 has `frontend.add_extra_js_url` / `remove_extra_js_url` for custom integration modules. Each card exposes a card-picker editor and configuration stub, avoiding manual YAML.
 +
 +Offer three choices: create a dedicated dashboard; place selected screens in one or more user-selected dashboards; or deploy no dashboard. The visual flow selects equipment, screens, destination, tab names/order, and sidebar visibility. A user-session wizard reads and merges through the Lovelace frontend WebSocket/editor API; it never edits `.storage`. Before save, re-read to detect concurrent edits. Mark only created components, never replace unrelated cards. Integration updates change the shared card module without rewriting dashboard layouts. Do not recreate a card/view the user removed and do not remove dashboard content on integration uninstall.
 +
@@ -100,7 +109,7 @@
 +
 +1. Install/authenticate myUplink as today; discover equipment on the first normal coordinator refresh.
 +2. Automatically associate only when explicit relationship metadata and actual zone response data confirm it. Present only ambiguous associations for user confirmation. Preserve the upstairs Smart Home Zones exclusion until the firmware upgrade is verified.
-+3. Create the equipment model and native entities idempotently; populate capabilities only from verified data.
++3. Create the Equipment Model and native entities idempotently; populate capabilities only from verified data.
 +4. Offer the visual dashboard deployment choices, or no dashboard.
 +5. On scheduled/cached metadata changes, reconcile additions and capability changes without extra telemetry polling. Preserve entity/device IDs, names, history, confirmed links and user layouts; make stale data unavailable. Ask before permanently removing hardware.
 +6. Before current production migration, build an old-to-new climate mapping and test entity registry identity and recorder continuity on a clone. Preserve the existing config entry/credentials, ten iGate identities, current climate entity IDs/history, 600-second interval, firmware-on, notifications-off, and downstairs-only zone selection. Back up packages and integration files; validate rollback before migration.
