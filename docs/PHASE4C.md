@@ -33,7 +33,7 @@ The existing hassfest workflow passed for commit 2935225261c0bda4686aa52a72a893a
 
 ## Checkpoint status
 
-- Verified: fork access, upstream parent, MIT license, original 1.8.5 commit, development branch creation, current HA myUplink entry loaded, Python 3.14.2 setup on GitHub Actions, baseline compile/import success, and hassfest success.
+- Verified: fork access, upstream parent, MIT license, original 1.8.5 commit, development branch creation, current HA myUplink entry loaded, Python 3.14.2 setup on GitHub Actions, baseline compile/import success, and hassfest success. Latest baseline smoke workflow run 46211828668 passed on commit 7ce812c3475abb369a76a3085b18d8b4451f2116. HACS validation run 46211828727 failed on the existing fork topics/Issues configuration.
 - Not yet implemented in the fork: production patch history, Phase 4 candidate source, sanitized regression fixtures, regression-test CI job, versioned candidate release.
 - Not yet tested: local or remote Phase 4 candidate regression suite. The Windows execution service still fails before process start.
 - Safety: no production file or setting changed; no Core restart; no equipment command issued.
