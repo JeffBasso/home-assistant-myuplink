@@ -36,11 +36,11 @@ The model is idempotent for the same local group definition. A device assigned t
 
 ## Synthetic browser demo
 
-The HTML fixture under `demo/climatemaster_hvac.html` is visibly labeled synthetic and contains no production identifiers. The Actions job runs Playwright at desktop and portrait-mobile sizes and uploads `climatemaster-synthetic-screenshots`. These screenshots demonstrate the card rendering only; they do not verify a live HA installation.
+The fixtures under `demo/climatemaster_hvac.html` and `demo/climatemaster_diagnostics_dhw.html` are visibly labeled synthetic and contain no production identifiers. The HVAC fixture provides an in-memory mock climate-service function that only mutates sample state. The Actions job runs Playwright at desktop and portrait-mobile sizes for HVAC, diagnostics and DHW, then uploads `climatemaster-synthetic-screenshots`. These screenshots demonstrate rendering only; they do not verify a live HA installation.
 
 ## Validation and production gate
 
-Run the workflow at `.github/workflows/phase4-validation.yaml` for Python regressions, import/compile checks and card tests; run hassfest separately. The screenshot workflow is `.github/workflows/climatemaster-demo.yaml`. Always record the exact commit SHA associated with each result.
+Run `.github/workflows/phase4-validation.yaml` for Python regressions, import/compile checks and mocked card tests; run hassfest separately. `.github/workflows/climatemaster-demo.yaml` captures synthetic HVAC, diagnostics and DHW screens. Always record the exact commit SHA associated with each result.
 
 HACS validation currently fails because of repository topic/issues metadata, which requires an owner with repository administration privileges. This is separate from application tests. No repository administration setting was changed.
 
