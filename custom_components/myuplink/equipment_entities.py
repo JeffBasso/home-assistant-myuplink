@@ -1,0 +1,308 @@
+"""Native entities for confirmed ClimateMaster Equipment Models."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import PERCENTAGE
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
+
+from .api import Device, Parameter, System
+from .const import CONF_EQUIPMENT_GROUPS, DOMAIN
+from .equipment_model import EquipmentModel, build_equipment_models
+
+POINT_NAMES: dict[int, str] = {
+    960130: "Operating mode",
+    960422: "System utilization",
+    960430: "Leaving air temperature",
+    960442: "Loop flow rate",
+    960445: "Entering water temperature",
+    960446: "Leaving water temperature",
+    960447: "Loop water pressure",
+    800145: "DHW temperature target",
+    800150: "DHW mode",
+    800148: "DHW efficiency mode",
+    800457: "DHW upper water temperature",
+    800458: "DHW lower water temperature",
+    160142: "DHW heating activity",
+}
+
+
+async def async_setup_equipment_entities(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    coordinator: DataUpdateCoordinator,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Add parent HVAC Equipment Device entities from the existing coordinator."""
+    models = build_equipment_models(
+        coordinator.data, entry.options.get(CONF_EQUIPMENT_GROUPS, [])
+    )
+    entities: list[SensorEntity] = []
+    for model in models:
+        entities.append(EquipmentModelSensor(coordinator, entry, model.equipment_id))
+        for parameter_id, (device, parameter) in model.parameter_sources.items():
+            if parameter_id in POINT_NAMES:
+                entities.append(
+                    EquipmentMeasurementSensor(
+                        coordinator, entry, model.equipment_id, parameter_id
+                    )
+                )
+        if 960445 in model.parameter_sources and 960446 in model.parameter_sources:
+            entities.append(
+                EquipmentLoopDeltaSensor(coordinator, entry, model.equipment_id)
+            )
+    async_add_entities(entities)
+
+
+class _EquipmentCoordinatorEntity(CoordinatorEntity[DataUpdateCoordinator]):
+    """Base entity which refreshes its model view from the coordinator snapshot."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: DataUpdateCoordinator,
+        entry: ConfigEntry,
+        equipment_id: str,
+    ) -> None:
+        super().__init__(coordinator)
+        self._entry = entry
+        self._equipment_id = equipment_id
+        self._model: EquipmentModel | None = None
+        self._refresh_model()
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return the stable parent HVAC Equipment Device."""
+        model = self._model
+        definition = next(
+            (
+                item for item in self._entry.options.get(CONF_EQUIPMENT_GROUPS, [])
+                if isinstance(item, dict) and item.get("id") == self._equipment_id
+            ),
+            {},
+        )
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"equipment_{self._equipment_id}")},
+            name=str(definition.get("name", self._equipment_id)),
+            model=str(definition.get("equipment_type", "HVAC equipment")),
+        )
+
+    def _refresh_model(self) -> None:
+        """Rebuild membership from the latest in-memory coordinator data."""
+        self._model = next(
+            (
+                model
+                for model in build_equipment_models(
+                    self.coordinator.data,
+                    self._entry.options.get(CONF_EQUIPMENT_GROUPS, []),
+                )
+                if model.equipment_id == self._equipment_id
+            ),
+            None,
+        )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._refresh_model()
+        self.async_write_ha_state()
+
+    @property
+    def available(self) -> bool:
+        """Report unavailable when no configured member has fresh telemetry."""
+        return super().available and bool(self._model and self._model.is_available)
+
+
+class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
+    """Equipment Model summary and dynamic zone membership."""
+
+    _attr_name = "Equipment Model"
+    _attr_entity_registry_enabled_default = True
+
+    @property
+    def unique_id(self) -> str:
+        return f"{DOMAIN}_equipment_{self._equipment_id}_model"
+
+    @property
+    def native_value(self) -> str | None:
+        return self._model.availability if self._model else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        model = self._model
+        if model is None:
+            return {"equipment_id": self._equipment_id, "freshness": "unavailable"}
+
+        zones = [
+            {
+                "key": zone.key,
+                "zone_id": zone.zone_id,
+                "device_id": zone.device_id,
+                "name": zone.name,
+                "climate_entity_id": zone.climate_entity_id,
+                "available": zone.available,
+                "capabilities": sorted(zone.capabilities),
+            }
+            for zone in model.zones
+        ]
+        measurements = {
+            str(parameter_id): {
+                "value": parameter.value
+                if parameter.value is not None
+                else parameter.string_value,
+                "unit": parameter.unit,
+                "measured_at": parameter.timestamp,
+                "source_device_id": device.id,
+                "native": True,
+                "fresh": device.parameters_fresh,
+            }
+            for parameter_id, (device, parameter) in model.parameter_sources.items()
+        }
+        return {
+            "equipment_id": model.equipment_id,
+            "equipment_type": model.equipment_type,
+            "device_ids": list(model.device_ids),
+            "available_device_ids": list(model.available_device_ids),
+            "unavailable_device_ids": list(model.unavailable_device_ids),
+            "missing_device_ids": list(model.missing_device_ids),
+            "zones": zones,
+            "zone_entities": [
+                zone.climate_entity_id
+                for zone in model.zones
+                if zone.climate_entity_id
+            ],
+            "capabilities": sorted(model.capabilities),
+            "firmware_versions": model.firmware_versions,
+            "measurements": measurements,
+            "freshness": {
+                "telemetry": "fresh" if model.available_device_ids else "unavailable",
+                "firmware": "fresh" if model.firmware_versions else "not_current",
+                "zones": (
+                    "fresh"
+                    if model.zones and all(zone.available for zone in model.zones)
+                    else "partial_or_unavailable"
+                ),
+            },
+        }
+
+
+class EquipmentMeasurementSensor(_EquipmentCoordinatorEntity, SensorEntity):
+    """Expose a native equipment point from its owning iGate device."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(
+        self,
+        coordinator: DataUpdateCoordinator,
+        entry: ConfigEntry,
+        equipment_id: str,
+        parameter_id: int,
+    ) -> None:
+        super().__init__(coordinator, entry, equipment_id)
+        self._parameter_id = parameter_id
+        self._attr_unique_id = (
+            f"{DOMAIN}_equipment_{equipment_id}_parameter_{parameter_id}"
+        )
+        self._attr_name = POINT_NAMES[parameter_id]
+
+    @property
+    def _source(self) -> tuple[Device, Parameter] | None:
+        if self._model is None:
+            return None
+        return self._model.parameter_sources.get(self._parameter_id)
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        source = self._source
+        if source is None:
+            return None
+        _, parameter = source
+        if self._parameter_id == 960422 and parameter.unit in (None, ""):
+            return PERCENTAGE
+        return parameter.unit or None
+
+    @property
+    def native_value(self) -> str | float | None:
+        source = self._source
+        if source is None:
+            return None
+        _, parameter = source
+        return parameter.value if parameter.value is not None else parameter.string_value
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._source is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        source = self._source
+        if source is None:
+            return {
+                "measurement_kind": "native",
+                "freshness": "unavailable",
+                "parameter_id": self._parameter_id,
+            }
+        device, parameter = source
+        return {
+            "measurement_kind": "native",
+            "freshness": "fresh" if device.parameters_fresh else "stale",
+            "parameter_id": self._parameter_id,
+            "source_device_id": device.id,
+            "source_device_name": device.name,
+            "source_timestamp": parameter.timestamp,
+        }
+
+
+class EquipmentLoopDeltaSensor(_EquipmentCoordinatorEntity, SensorEntity):
+    """Calculated loop entering-minus-leaving temperature difference."""
+
+    _attr_name = "Loop temperature differential"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(
+        self, coordinator: DataUpdateCoordinator, entry: ConfigEntry, equipment_id: str
+    ) -> None:
+        super().__init__(coordinator, entry, equipment_id)
+        self._attr_unique_id = f"{DOMAIN}_equipment_{equipment_id}_loop_delta"
+
+    @property
+    def _values(self) -> tuple[float, float, str] | None:
+        if self._model is None:
+            return None
+        entering = self._model.parameter_sources.get(960445)
+        leaving = self._model.parameter_sources.get(960446)
+        if entering is None or leaving is None:
+            return None
+        in_device, in_param = entering
+        out_device, out_param = leaving
+        if not in_device.parameters_fresh or not out_device.parameters_fresh:
+            return None
+        if in_param.value is None or out_param.value is None or in_param.unit != out_param.unit:
+            return None
+        return float(in_param.value), float(out_param.value), str(in_param.unit or "")
+
+    @property
+    def native_value(self) -> float | None:
+        values = self._values
+        return round(values[0] - values[1], 3) if values else None
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        values = self._values
+        return values[2] if values else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        values = self._values
+        return {
+            "measurement_kind": "calculated",
+            "formula": "entering_water_temperature - leaving_water_temperature",
+            "source_parameter_ids": [960445, 960446],
+            "freshness": "fresh" if values else "unavailable",
+        }
