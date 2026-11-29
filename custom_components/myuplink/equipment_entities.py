@@ -224,6 +224,11 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
         self.async_write_ha_state()
 
     @property
+    def available(self) -> bool:
+        """Expose zone freshness even when equipment measurements are unavailable."""
+        return self.coordinator.last_update_success and self._model is not None
+
+    @property
     def unique_id(self) -> str:
         return f"{DOMAIN}_equipment_{self._equipment_id}_model"
 

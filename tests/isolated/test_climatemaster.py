@@ -30,13 +30,17 @@ def hass_config_dir(hass_tmp_config_dir):
     return hass_tmp_config_dir
 
 
-@pytest.mark.parametrize("with_frontend", [False, True])
-async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_token, hass_ws_client, with_frontend):
+@pytest.mark.parametrize("environment", ["headless", "recorder", "browser"])
+async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_token, hass_ws_client, environment):
     """Load the real integration, call climate service and complete a zone binding."""
+    if environment == "browser" and not os.environ.get("PLAYWRIGHT_MODULE"):
+        pytest.skip("Authenticated test requires the CI Chromium harness")
+    with_frontend = environment != "headless"
     started_at = datetime.now(UTC) - timedelta(seconds=1)
-    if with_frontend:
+    if environment == "recorder":
         async_initialize_recorder(hass)
         assert await async_setup_component(hass, "recorder", {"recorder": {"commit_interval": 0}})
+    if with_frontend:
         assert await async_setup_component(hass, "frontend", {})
         from homeassistant.components.onboarding import DOMAIN as ONBOARDING_DOMAIN
 
@@ -133,7 +137,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         )
         assert hass.states.get(model_id).attributes["zone_entities"] == [native_climate]
 
-        if with_frontend and os.environ.get("PLAYWRIGHT_MODULE"):
+        if environment == "browser":
             write.reset_mock()
             await capture_authenticated_dashboard(
                 hass, hass_client, hass_access_token, hass_ws_client, model_id
@@ -185,7 +189,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         await hass.async_block_till_done()
         assert hass.states.get(native_climate).state == "heat"
         assert hass.states.get("climate.reference_thermostat").state == "heat"
-        if with_frontend:
+        if environment == "recorder":
             await get_instance(hass).async_block_till_done()
             history = await hass.async_add_executor_job(partial(
                 state_changes_during_period, hass, started_at, entity_id=native_climate
