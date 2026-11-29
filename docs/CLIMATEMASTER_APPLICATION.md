@@ -6,7 +6,7 @@
 
 | Card type | Picker name | Configuration |
 |---|---|---|
-| `custom:climatemaster-hvac-card` | ClimateMaster HVAC | Select the Equipment Model sensor to populate zones dynamically. Optional legacy climate selection remains available when a model is not configured. |
+| `custom:climatemaster-hvac-card` | ClimateMaster HVAC | Select the Equipment Model sensor to populate zones dynamically. Choose standalone climate entities when an Equipment Model is unnecessary. |
 | `custom:climatemaster-dhw-card` | ClimateMaster Domestic Hot Water | Select native `water_heater` entities. Only states provided by each entity are shown. No shared target behavior is assumed. |
 | `custom:climatemaster-diagnostics-card` | ClimateMaster Diagnostics | Select the Equipment Model sensor. Optionally select native diagnostic sensors to enable Home Assistant More Info/history navigation. |
 
@@ -26,17 +26,17 @@ The model is idempotent for the same local group definition. A device assigned t
 ## Data behavior and limits
 
 - Zone readings come from cached Smart Home Zones response objects. If a climate entity is explicitly bound, its current values and native `hvac_action` are used. Unbound zone activity remains unavailable rather than inferred.
-- For a fresh, explicitly bound climate entity, the HVAC card offers per-zone power and temperature-step controls through `climate.set_hvac_mode` and `climate.set_temperature`. Controls are omitted/disabled unless the entity explicitly advertises the requested HVAC mode or target-temperature feature, step and bounds. Commands target one entity only; no group synchronization is done in the frontend. Pending commands stay distinct from reported state; service failures are shown and can be retried.
+- Fresh climate entities offer native per-zone mode controls. Temperature buttons require the target feature, valid bounds and a native step. The Equipment Model links integration-owned climates using exact registry identity, and explicit external bindings take precedence. The card keeps pending calls separate from observed state and offers retry after service failures or a confirmation timeout.
 - System utilization appears only for fresh native point 960422 carrying percent units. The known native point is tagged percent if its API unit string is empty.
 - The fan rotates only while fresh point 960433 reports a positive numeric speed. Reduced-motion preference disables animation.
 - Loop differential is calculated entering water temperature minus leaving water temperature and labeled calculated.
 - DHW card shows only the selected native Water Heater entities and is read-only. Shared setpoint propagation, command ownership and source switching are unverified.
 - Diagnostics groups with no known cached native points say no cached data. Compressor, energy performance and fault point mappings remain incomplete.
-- Equipment-level Heat/Cool synchronization, fan/humidity writes, shared command serialization/acknowledgment, a standalone single-thermostat card, dashboard-placement wizard, and automatic dashboard edits are not implemented. Pending requests are shown separately; the card waits for the native entity state to reflect the requested value and does not synthesize a new confirmed state.
+- Shared Heat/Cool coordination runs in the native myUplink climate backend for uniquely associated, fresh groups whose writable zones are all integration-owned. Other Off zones and targets are preserved. Groups with external bindings require verified write ownership before shared requests are permitted. Fan and humidity actions use explicitly advertised Home Assistant capabilities. The myUplink zone platform does not advertise unverified fan or humidity writes.
 
 ## Synthetic browser demo
 
-The fixtures under `demo/climatemaster_hvac.html` and `demo/climatemaster_diagnostics_dhw.html` are visibly labeled synthetic and contain no production identifiers. The HVAC fixture provides an in-memory mock climate-service function that only mutates sample state. The Actions job runs Playwright at desktop and portrait-mobile sizes for HVAC, diagnostics and DHW, then uploads `climatemaster-synthetic-screenshots`. These screenshots demonstrate rendering only; they do not verify a live HA installation.
+The fixtures under `demo/climatemaster_hvac.html` and `demo/climatemaster_diagnostics_dhw.html` are visibly labeled synthetic and contain no production identifiers. The HVAC fixture provides an in-memory mock climate-service function that only mutates sample state. The Actions job runs Playwright at desktop and portrait-mobile sizes for HVAC, diagnostics and DHW, then uploads `climatemaster-synthetic-screenshots`. The current workflow also asserts mode and setpoint interaction and viewport fit in Chromium. Demonstrations use simulated states. See the handoff for separate isolated Core and browser results.
 
 ## Validation and production gate
 

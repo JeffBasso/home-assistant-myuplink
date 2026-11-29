@@ -11,7 +11,7 @@ Updated 2026-11-29. This is the active development roadmap for the Glen Ellyn Cl
 - The Equipment Model may reference entities from any Home Assistant integration. Implement only the ClimateMaster-specific minimum needed now; do not create a general-purpose framework.
 - Keep the existing 600-second myUplink interval, firmware retrieval enabled, notifications disabled, and downstairs-only Smart Home Zones configuration until its separate firmware gate is resolved.
 
-## Current checkpoint — overnight application build
+## Beta.3 baseline — overnight application build
 
 ### Equipment Model and association workflow
 
@@ -36,13 +36,13 @@ Implemented in the development branch from cached coordinator data only:
 
 ### Runtime and verification
 
-Branch: `climatemaster-application`, based on `release/1.8.6-beta.1`; current manifest candidate is `1.8.6-beta.3`. Upstream `main`, release source and production Home Assistant remain unchanged. The production myUplink 1.8.5 configuration, 600-second polling, firmware retrieval, notifications-disabled state, downstairs-only Smart Home Zones and all existing entities were not changed.
+Baseline branch: `climatemaster-application`, based on `release/1.8.6-beta.1`; current manifest candidate is `1.8.6-beta.3`. Upstream `main`, release source and production Home Assistant remain unchanged. The production myUplink 1.8.5 configuration, 600-second polling, firmware retrieval, notifications-disabled state, downstairs-only Smart Home Zones and all existing entities were not changed.
 
 Implementation and documentation checkpoint `f73ef0a760c930283d1dfa6ae1e258f965eb218e` passed the exact-commit validation: 40 Python regression tests, 11/11 frontend tests, compile/import, hassfest, and the Playwright screenshot job. Results: [Python/frontend run 46237684174](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684174), [hassfest run 46237684141](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684141), and [desktop/mobile screenshots 46237684156](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684156). Download its `climatemaster-synthetic-screenshots` artifact. These are synthetic browser visuals, not live HA acceptance.
 
 HACS validation fails only on repository administration: GitHub Issues are disabled and the repository has no valid HACS topics ([HACS run 46237684161](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684161)). An owner/admin must enable Issues and add valid repository topics. No admin settings were changed. The HACS result does not indicate an integration code failure.
 
-## Phases
+## Beta.3 phase baseline
 
 | Phase | Work | Status / gate |
 |---|---|---|
@@ -96,3 +96,17 @@ Beta 3 release notes are in `docs/releases/1.8.6-beta.3.md`. It is a development
 ## Reconciled validation evidence
 
 The daily-review runs [validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991692), [Hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991690), [screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991682), and [HACS](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991705) checked out `23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12`. The application branch through `79365a913412b4f8cd34b81a83d3bdf74fbfb361` adds documentation only after that SHA. Isolated Home Assistant acceptance remains pending. The next development milestones are CI-hosted isolated acceptance and mocked equipment synchronization, followed by capability validation and further regression coverage.
+
+## Beta.4 development status
+
+The [remote development branch](https://github.com/JeffBasso/home-assistant-myuplink/tree/engineering/climatemaster-remote-development) starts from `79365a913412b4f8cd34b81a83d3bdf74fbfb361`. See the [current handoff](../HANDOFF.md) for the tested SHA, workflow results and requirements that still need evidence.
+
+| Phase | Implemented and exercised | Remaining gate |
+|---|---|---|
+| Application validation | Isolated Core loads headless and with frontend, exercises the options flow and verifies mapped and integration-owned entity behavior. Separate browser fixtures verify card rendering and interaction at desktop and mobile sizes. | Authenticated end-to-end rendering and editor acceptance in a representative HA dashboard. |
+| Equipment synchronization | Native climates in uniquely associated groups initiate Heat/Cool dispatch. Per-equipment serialization, existing throttling, expected-state confirmation, stale-state and partial-failure handling are regression tested. | Owner confirms native memberships, external-climate write ownership and any later physical command test. Upstairs Smart Home Zones stays firmware-gated. |
+| HVAC controls | Standalone and equipment cards expose fresh supported mode and temperature actions, and fan/humidity for native HA capabilities. | Validate the actual myUplink fan/humidity commands and data, and native temperature-step metadata before exposing those myUplink controls. |
+| DHW | Native Water Heater points tolerate sparse state. Advertised mode and bounded target actions are simulated. | Verify shared target propagation, owning device and whether native states distinguish heat pump and resistance heating. ClimateMaster card remains read-only. |
+| Diagnostics | Matching known loop-temperature units and finite fresh values produce an explicitly calculated differential with provenance. | Supply verified compressor, energy and fault point mappings. Efficiency requires reliable thermal and electrical inputs. |
+| Dashboard placement | Standard editor supports dedicated dashboards, existing views and individual placement. Isolated Core exercises dashboard persistence and unrelated-view preservation. | Authenticated HA editor acceptance for the final layouts. |
+| Migration and release | Draft beta.4 includes scoped staging, backup and rollback. A synthetic registry test checks stable IDs through options reload and integration unload. | Prove production-equivalent Recorder continuity in an approved staging copy, resolve HACS metadata and obtain release or activation approvals. |
