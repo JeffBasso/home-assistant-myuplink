@@ -97,3 +97,10 @@ Required offline regression cases: expired or absent manage grant blocks a zone 
 ### Coordinator lifecycle review
 
 Read-only inspection of staged `__init__.py` shows refreshes are performed through Home Assistant's `DataUpdateCoordinator`; setup awaits `async_config_entry_first_refresh`, and unload delegates to `async_unload_platforms` before unloading services. The candidate creates no separate polling task. This makes HA responsible for coordinator refresh cancellation, but source shape is not runtime proof: the current staged tests do not cancel an in-progress coordinator refresh or unload while a request is waiting on quota. Add offline lifecycle tests and verify cancellation propagates without publishing partial telemetry or leaving request waiters/locks behind.
+
+
+## Home Assistant handoff reconciliation needed — 2026-11-28
+
+A read-only reread of `packages/climatemaster_handoff.md` confirms it is stale relative to the verified fork. Its Phase 4C text still says the fork URL is unknown, says `JeffBasso/home-assistant-myuplink` returned 404, and describes fork access/CI as proposed rather than completed. Current verified state is the public fork `JeffBasso/home-assistant-myuplink`, development branch `phase4-candidate`, with baseline and checkpoint commits recorded in this repository. The handoff also predates the candidate authorization findings and the current live config-entry state.
+
+The mandatory HA handoff has not been reconciled because connected HA tools expose Markdown read access under `packages/` but no Markdown write operation there; the raw file writer is restricted to other directories and the YAML writer accepts YAML configuration only. Do not treat this fork checkpoint as a substitute for updating the HA handoff. At the next available approved file-edit path, correct the stale fork/CI statements, add the verified authorization and lifecycle findings, and include the current fork checkpoint link. No HA configuration or production integration was changed.
