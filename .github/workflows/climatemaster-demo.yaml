@@ -1,7 +1,7 @@
 name: ClimateMaster visual demo
 on:
   push:
-    branches: ['climatemaster-application']
+    branches: ['climatemaster-application', 'engineering/climatemaster-*']
   workflow_dispatch:
 permissions:
   contents: read

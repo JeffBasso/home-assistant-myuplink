@@ -2,6 +2,11 @@
 
 The repository is the durable project record. Use [DAILY_START.md](DAILY_START.md) when opening or resuming a session and [DAILY_CLOSE.md](DAILY_CLOSE.md) before ending one. Read the [documentation index](DOCUMENTATION_INDEX.md) for project authority and the [handoff](HANDOFF.md) for the latest resumable checkpoint. Apply any more specific repository instructions in the paths you touch.
 
+## Execution environments
+
+- **Mode A — Local Development.** Verify checkout ownership, Git status, worktrees, branch and staged/unstaged changes. Implement and test in the assigned checkout. Review, commit and push validated milestones.
+- **Mode B — Remote Development.** Use the GitHub connector to inspect documentation, branch, exact commit and remote changes. Record that local uncommitted and unpushed work is unknown. If branch ownership cannot be confirmed, create a separate branch from the verified remote SHA. Commit approved work there, verify exact-SHA Actions, fix failures, and prepare reviewed changes for integration. Continue independent remote work when local execution is unavailable.
+
 ## Scope and architecture
 
 - Work independently within approved scope. Use the current approved milestone and acceptance criteria to prioritize. A design review, proposal, GitHub issue or passing test does not by itself authorize implementation or rollout.
@@ -17,5 +22,5 @@ The repository is the durable project record. Use [DAILY_START.md](DAILY_START.m
 
 ## Git and checkpoints
 
-- Inspect the working tree and branch ownership before edits. Isolate concurrent work in a separate worktree or branch and coordinate integration with its owner. Preserve changes from other sessions and avoid history rewriting or force-pushes. Stage and review only the intended paths before a focused commit.
+- Verify branch ownership and the starting checkpoint using the applicable execution mode before edits. Isolate concurrent work in a separate worktree or branch and coordinate integration with its owner. Preserve changes from other sessions and avoid history rewriting or force-pushes. Stage and review only the intended paths before a focused commit.
 - Update the relevant authoritative record and [HANDOFF.md](HANDOFF.md) at each significant milestone, decision, validation result, deployment change or blocker. Preserve a reviewed commit or clearly identify where unfinished work resides. Link evidence and record implementation details, known limits, deployment status, recovery and the exact next action. Keep the daily review brief and point it to the handoff.

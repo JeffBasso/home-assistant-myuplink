@@ -42,11 +42,11 @@ No screenshot represents live Glen Ellyn equipment. There is no isolated HA UI d
 - Session close record: d3edbf8db81ce57456c6e154f1033d19fb51292e (HANDOFF.md, DOCUMENTATION_INDEX.md and this review updated).
 - Review checkpoint correction: cca69115c20e97ee2f7fd8f14e0799b94d3250fd.
 - Implementation candidate: manifest 1.8.6-beta.3; tested source checkpoint d61e4a302beba19d088e2b348ae8ed0654973106. No GitHub Release or tag was published.
-- The remote-only status cannot report local dirty/unpushed files. Local shell could not start, so reconcile the actual checkout before editing further.
+- The remote-only status cannot report local dirty/unpushed files. Local shell could not start. Remote development proceeds on a separate branch from the verified remote head.
 
 ## Validation
 
-At documentation-only commit cca69115c20e97ee2f7fd8f14e0799b94d3250fd, Actions reports:
+The linked Actions jobs checked out `23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12`. Later changes through `79365a913412b4f8cd34b81a83d3bdf74fbfb361` were documentation-only. Results:
 
 - Python: 40 passed; frontend: 17 passed (57 explicit tests total).
 - Compile/import and JavaScript syntax: passed.
@@ -77,7 +77,7 @@ The HA file packages/climatemaster_handoff.md was not modified or read back; its
 
 ## Next actions
 
-1. In a working checkout, run the daily-start status/worktree/branch checks and reconcile local state with this remote checkpoint.
+1. Use the appropriate daily-start mode and reconcile local work before integrating the remote development branch.
 2. Review and validate the card and options flow in an isolated Home Assistant instance.
 3. Implement mocked backend equipment mode coordination and acknowledgment.
 4. Verify DHW ownership, live equipment membership and diagnostic mappings after an approved isolated install.

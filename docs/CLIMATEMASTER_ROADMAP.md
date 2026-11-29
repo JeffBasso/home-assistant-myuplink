@@ -46,11 +46,11 @@ HACS validation fails only on repository administration: GitHub Issues are disab
 
 | Phase | Work | Status / gate |
 |---|---|---|
-| A. Candidate release safety | Preserve 1.8.5 baseline and local patches; validate beta candidate and rollback | Development branch and beta.2 candidate preserved. Production install/restart remains owner-approved gate. |
+| A. Candidate release safety | Preserve 1.8.5 baseline and local patches; validate beta candidate and rollback | Development branch and beta.3 candidate preserved. Production install/restart remains owner-approved gate. |
 | B. Equipment Model | Stable identities, explicit membership, cached capabilities, user-confirmed mappings, freshness | Minimal model and options workflow implemented; physical association is only as reliable as the explicit local selection. Real response coverage and migration still require verification. |
 | C. Native entity provisioning | HVAC Equipment Device, native measurements, climate binding without duplicate climate controls | Parent model/measurement entities implemented. Child registry relationships, entity ID/history migration, and live platform validation remain unverified. |
-| D. HVAC card | Dynamic zone list and desktop/mobile UX | Model-driven read-only card and synthetic layout coverage implemented. Screenshot CI passed at commit bf8; exact latest regression run pending. No live HA acceptance. |
-| E. Controls and synchronization | Equipment/zone controls, acknowledgments, loops, quotas | Not implemented. Do not send commands. |
+| D. HVAC card | Dynamic zone list and desktop/mobile UX | Model-driven card supports capability-gated per-zone mode and target calls. Synthetic desktop and mobile captures and 17 frontend tests passed. No live HA acceptance. |
+| E. Controls and synchronization | Equipment/zone controls, acknowledgments, loops, quotas | Per-zone controls implemented. Shared Heat/Cool coordination is pending. Physical commands require separate approval. |
 | F. Domestic hot water | Native read-only screen and verified controls | Read-only native water_heater card implemented. Existing integration backend has writable native entity; shared target ownership/propagation and activity semantics remain unverified. |
 | G. Diagnostics | Shared native diagnostic component | Read-only grouped card implemented from cached Equipment Model points. Not all compressor, energy and fault telemetry is mapped; absent values are labeled unavailable. History links require explicit native sensor selection. |
 | H. Flexible dashboard deployment | Dedicated/existing dashboard placement, multi-destination, preview and safe merge | Not implemented. Native card picker/editor is the available placement path. No internal storage writes. |
@@ -92,3 +92,7 @@ The synthetic test fixture provides an in-memory mock service implementation. No
 Exact implementation/test checkpoint: `d61e4a302beba19d088e2b348ae8ed0654973106`, manifest version 1.8.6-beta.3. Exact CI passed 40 Python tests and 17 frontend tests, syntax/import/compile checks, hassfest, and four desktop/mobile screenshot captures. [Validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644764), [hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644820), [screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644825). HACS remains blocked by repository Issues/topics settings only. No live HA or physical equipment was used.
 
 Beta 3 release notes are in `docs/releases/1.8.6-beta.3.md`. It is a development candidate, not a published release. The repository integration does not expose a GitHub Release creation tool; do not claim a published pre-release.
+
+## Reconciled validation evidence
+
+The daily-review runs [validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991692), [Hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991690), [screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991682), and [HACS](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991705) checked out `23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12`. The application branch through `79365a913412b4f8cd34b81a83d3bdf74fbfb361` adds documentation only after that SHA. Isolated Home Assistant acceptance remains pending. The next development milestones are CI-hosted isolated acceptance and mocked equipment synchronization, followed by capability validation and further regression coverage.

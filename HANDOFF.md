@@ -10,7 +10,7 @@ Updated 2026-11-29. This is the current resumable checkpoint for Glen Ellyn Clim
 - Current manifest candidate: 1.8.6-beta.3. This is a development candidate; no GitHub Release or tag was created.
 - The working implementation remains at source checkpoint d61e4a302beba19d088e2b348ae8ed0654973106. The close commits after the tested application checkpoint are documentation-only.
 - Upstream main and release/1.8.6-beta.1 history remain preserved. No force push or history rewrite occurred.
-- The local shell helper failed to start (setup refresh error). Therefore local git status, worktree list, uncommitted files and unpushed commits could not be inspected. The remote branch ref and commit tree were inspected; the remote contains committed state only. Do not claim the local checkout is clean. A new session must run DAILY_START.md's local checks before making further edits.
+- Remote development starts from `79365a913412b4f8cd34b81a83d3bdf74fbfb361` on `engineering/climatemaster-remote-development`. Local dirty or unpushed work cannot be inspected. Use the separate branch until integration is reviewed.
 
 ## Scope and operating boundaries
 
@@ -29,7 +29,7 @@ Production Home Assistant was not accessed for mutation, restarted, or installed
 
 ## Exact validation evidence
 
-At exact documentation-only commit cca69115c20e97ee2f7fd8f14e0799b94d3250fd (which includes the same tested implementation source):
+The four linked jobs checked out `23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12`. Later commits through `79365a913412b4f8cd34b81a83d3bdf74fbfb361` changed documentation only. See the individual runs for exact-SHA evidence:
 
 - Python regression tests: 40 passed.
 - Frontend Node tests: 17 passed.
@@ -54,7 +54,7 @@ These checks cover tests and synthetic rendering only. There is no isolated Home
 7. Implement dashboard placement only through supported Lovelace APIs. The native picker/editor works; no placement wizard exists.
 8. Resolve HACS repository metadata through owner/admin action. HACS failure is not an application regression.
 9. Apply and read back the sanitized HA handoff patch with an authorized HA file editor. The actual packages/climatemaster_handoff.md remains unmodified.
-10. Before more work, run local status/worktree/branch checks from DAILY_START.md in a functioning local checkout and reconcile it with this remote checkpoint.
+10. Before integration, reconcile the application branch and any local work with the reviewed remote development branch.
 
 ## Deployment and recovery
 
@@ -71,4 +71,4 @@ Rollback: restore the exact backed-up integration tree and prior config-entry op
 
 ## Next executable task
 
-In a functioning local checkout, verify git status/worktree/branch ownership. Then review the tested candidate and begin isolated Home Assistant acceptance for equipment options and one mapped thermostat. Keep group synchronization and physical commands gated until mocked coordination and owner approval are complete.
+Use remote Actions to establish isolated Home Assistant acceptance infrastructure and verify equipment options and one mapped thermostat against simulated data. Keep group synchronization and physical commands gated until mocked coordination and owner approval are complete.
