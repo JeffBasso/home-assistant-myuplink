@@ -252,6 +252,21 @@ def build_equipment_models(
     return tuple(models)
 
 
+def get_equipment_parent_id(
+    device_id: str,
+    definitions: list[dict[str, Any]] | tuple[dict[str, Any], ...],
+) -> str | None:
+    """Return a parent equipment id only for unique explicit device membership."""
+    matches = [
+        str(definition.get("id"))
+        for definition in definitions
+        if isinstance(definition, dict)
+        and definition.get("id")
+        and device_id in {str(item) for item in definition.get("device_ids", ())}
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
 def get_zone_climate_bindings(
     definitions: list[dict[str, Any]] | tuple[dict[str, Any], ...]
 ) -> dict[str, str]:
