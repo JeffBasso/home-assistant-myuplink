@@ -25,7 +25,10 @@ try {
       localStorage.setItem("selectedLanguage", "en");
     }, { origin, token });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.stack || JSON.stringify(error) || String(error)));
+    page.on("pageerror", (error) => errors.push({
+      name: error?.name, message: error?.message, stack: error?.stack,
+      properties: error ? Object.getOwnPropertyNames(error).map((key) => [key, error[key]]) : [],
+    }));
     try {
       const dashboard = origin + "/climatemaster-staging/";
       await page.goto(dashboard + "hvac");
@@ -53,6 +56,8 @@ try {
         await page.getByRole("heading", { name: heading }).waitFor({ timeout: 25000 });
         await page.screenshot({ path: `${output}/${filename}-${layout}.png`, fullPage: true });
       }
+      assert.deepEqual(errors, [], `Authenticated page-render errors: ${JSON.stringify(errors)}`);
+      errors.length = 0;
       const editors = await page.evaluate(async () => {
         const element = document.querySelector("home-assistant");
         const results = [];
@@ -91,7 +96,7 @@ try {
         await phoneHvac.locator('.equipment-mode[data-mode="heat"]').click();
         await phoneHvac.getByText(/Awaiting (equipment telemetry|thermostat update)/).waitFor({ timeout: 5000 });
       }
-      assert.deepEqual(errors, [], `Authenticated frontend errors: ${errors.join(", ")}`);
+      assert.deepEqual(errors, [], `Authenticated editor/interaction errors: ${JSON.stringify(errors)}`);
     } catch (error) {
       console.error(JSON.stringify({ layout, path: new URL(page.url()).pathname, errors,
         body: (await page.locator("body").innerText()).slice(0, 300) }));
