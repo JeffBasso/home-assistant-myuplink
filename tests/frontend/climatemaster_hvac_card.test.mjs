@@ -231,7 +231,8 @@ test("setpoint increment dispatches one native climate service using supported s
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], "climate");
   assert.equal(calls[0][1], "set_temperature");
-  assert.equal(calls[0][2].entity_id, five[0]);\n  assert.equal(calls[0][2].temperature, 71.5);
+  assert.equal(calls[0][2].entity_id, five[0]);
+  assert.equal(calls[0][2].temperature, 71.5);
   assert.ok(card.shadowRoot.innerHTML.includes("Awaiting thermostat update"));
 });
 
@@ -243,7 +244,10 @@ test("zone power changes only the selected climate entity and uses equipment mod
   const off = { ...climate(five[0], 70, 42, 71), state: "off" };
   card.hass = { states: { [five[0]]: off }, callService: async (...args) => calls.push(args) };
   assert.equal(await card._setZoneEnabled(five[0], true, "Heat"), true);
-  assert.equal(calls[0][0], "climate");\n  assert.equal(calls[0][1], "set_hvac_mode");\n  assert.equal(calls[0][2].entity_id, five[0]);\n  assert.equal(calls[0][2].hvac_mode, "heat");
+  assert.equal(calls[0][0], "climate");
+  assert.equal(calls[0][1], "set_hvac_mode");
+  assert.equal(calls[0][2].entity_id, five[0]);
+  assert.equal(calls[0][2].hvac_mode, "heat");
   assert.equal(await card._setZoneEnabled(five[0], false, "heat"), false);
   assert.equal(calls.length, 1);
 });
