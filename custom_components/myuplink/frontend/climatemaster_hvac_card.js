@@ -3,7 +3,7 @@ const CARD_TYPE = "climatemaster-hvac-card";
 const MAX_STALE_MS = 25 * 60 * 1000;
 
 class ClimateMasterHvacCard extends HTMLElement {
-  constructor() { super(); this.attachShadow({ mode: "open" }); }
+  constructor() { super(); this.attachShadow({ mode: "open" }); this._pending = new Map(); }
   static getConfigElement() { return document.createElement("climatemaster-hvac-card-editor"); }
   static getStubConfig() { return { name: "ClimateMaster HVAC", zones: [] }; }
   setConfig(config) {
@@ -13,7 +13,7 @@ class ClimateMasterHvacCard extends HTMLElement {
     this._config = { name: "ClimateMaster HVAC", ...config };
     this._render();
   }
-  set hass(hass) { this._hass = hass; this._render(); }
+  set hass(hass) { this._hass = hass; this._reconcilePending(); this._render(); }
   getCardSize() { return Math.max(4, (this._zones().length || 1) + 2); }
   _state(id) { return id && this._hass?.states?.[id]; }
   _fresh(state) {
@@ -36,6 +36,64 @@ class ClimateMasterHvacCard extends HTMLElement {
     const item = this._model()?.attributes?.measurements?.[String(id)];
     const model = this._model();
     return item && item.fresh && this._fresh(model) ? item : null;
+  }
+  _reconcilePending() {
+    if (!this._hass) return;
+    for (const [entityId, pending] of this._pending) {
+      if (pending.failed) continue;
+      const state = this._state(entityId);
+      const changedAt = Date.parse(state?.last_updated || state?.last_changed || "");
+      if (!state || !Number.isFinite(changedAt) || changedAt < pending.issuedAt) continue;
+      const actual = pending.kind === "temperature"
+        ? Number(state.attributes?.temperature)
+        : String(state.state || "").toLowerCase();
+      if (actual === pending.value) this._pending.delete(entityId);
+    }
+  }
+  async _dispatchClimate(entityId, service, data, pending) {
+    if (!this._hass?.callService || this._pending.has(entityId)) return false;
+    pending.issuedAt = Date.now();
+    pending.failed = false;
+    this._pending.set(entityId, pending);
+    this._render();
+    try {
+      await this._hass.callService("climate", service, { entity_id: entityId, ...data });
+      pending.submitted = true;
+      this._render();
+      return true;
+    } catch (error) {
+      pending.failed = true;
+      this._render();
+      return false;
+    }
+  }
+  async _adjustTemperature(entityId, direction) {
+    const state = this._state(entityId);
+    if (!state || !this._fresh(state) || ["unknown", "unavailable"].includes(state.state)) return false;
+    const attrs = state.attributes || {};
+    const supported = Number(attrs.supported_features);
+    if (attrs.temperature == null || !Number.isFinite(Number(attrs.temperature)) ||
+        (Number.isFinite(supported) && (supported & 1) !== 1)) return false;
+    const step = Number(attrs.target_temp_step || 1);
+    const minimum = Number(attrs.min_temp);
+    const maximum = Number(attrs.max_temp);
+    if (!Number.isFinite(step) || step <= 0) return false;
+    let value = Number(attrs.temperature) + (direction < 0 ? -step : step);
+    if (Number.isFinite(minimum)) value = Math.max(minimum, value);
+    if (Number.isFinite(maximum)) value = Math.min(maximum, value);
+    if (value === Number(attrs.temperature)) return false;
+    return this._dispatchClimate(entityId, "set_temperature", { temperature: value },
+      { kind: "temperature", value });
+  }
+  async _setZoneEnabled(entityId, enabled, equipmentMode) {
+    const state = this._state(entityId);
+    if (!state || !this._fresh(state) || ["unknown", "unavailable"].includes(state.state)) return false;
+    let mode = enabled ? String(equipmentMode || "").toLowerCase() : "off";
+    if (enabled && !["heat", "cool"].includes(mode)) return false;
+    const modes = state.attributes?.hvac_modes;
+    if (Array.isArray(modes) && !modes.map((item) => String(item).toLowerCase()).includes(mode)) return false;
+    return this._dispatchClimate(entityId, "set_hvac_mode", { hvac_mode: mode },
+      { kind: "mode", value: mode });
   }
   _modeLabel(value) {
     const normalized = String(value || "").toLowerCase();
@@ -91,17 +149,26 @@ class ClimateMasterHvacCard extends HTMLElement {
         const n = number(value);
         return !available || n === null ? "—" : `${n}${suffix}`;
       };
-      const zoneMode = climateFresh ? climateState.state : zone.mode;
-      return `<button class="zone ${!available ? "muted" : operating}" data-entity="${this._escape(entityId || "")}"
-          aria-label="${this._escape(name)}, ${this._escape(status)}${entityId ? ". Open thermostat details" : ""}"
-          ${entityId ? "" : "disabled"}>
-        <span class="zone-name"><ha-icon icon="mdi:thermostat" aria-hidden="true"></ha-icon>${this._escape(name)}</span>
+      const climateMode = climateFresh ? String(climateState.state).toLowerCase() : "";
+      const powerIcon = climateMode === "off" ? "mdi:power-off" : "mdi:power";
+      const powerLabel = climateMode === "off" ? "Enable zone" : "Disable zone";
+      const pending = entityId && this._pending.get(entityId);
+      const pendingLabel = pending ? (pending.failed ? "Command failed" :
+        pending.submitted ? "Awaiting thermostat update" : "Sending command…") : "";
+      const canAdjust = Boolean(climateFresh && Number.isFinite(number(attrs.temperature)) &&
+        (!Number.isFinite(Number(attrs.supported_features)) || (Number(attrs.supported_features) & 1) === 1));
+      const canToggle = Boolean(climateFresh && this._hass?.callService &&
+        (climateMode !== "off" || ["heat", "cool"].includes(String(modeRecord?.value || "").toLowerCase())));
+      return `<article class="zone ${!available ? "muted" : operating}" data-entity="${this._escape(entityId || "")}">
+        <div class="zone-name"><button class="details" data-entity="${this._escape(entityId || "")}" aria-label="Open ${this._escape(name)} thermostat details"><ha-icon icon="mdi:thermostat" aria-hidden="true"></ha-icon><span>${this._escape(name)}</span></button>
+          ${entityId ? `<button class="zone-action power" data-action="toggle" data-entity="${this._escape(entityId)}" aria-label="${powerLabel}: ${this._escape(name)}" ${canToggle && !pending ? "" : "disabled"}><ha-icon icon="${powerIcon}"></ha-icon></button>` : ""}</div>
         <span class="status" title="${this._escape(status)}"><i class="${operating && available ? "pulse" : ""}"></i>${this._escape(status)}</span>
         <span class="reading"><b>${renderedValue(current, unit)}</b><small>Room</small></span>
         <span class="reading"><b>${renderedValue(humidity, "%")}</b><small>RH</small></span>
-        <span class="reading"><b>${renderedValue(target, unit)}</b><small>Setpoint</small></span>
-        <span class="mode">${this._escape(this._modeLabel(zoneMode))}</span>
-      </button>`;
+        <span class="reading target"><button class="zone-action adjust" data-action="down" data-entity="${this._escape(entityId || "")}" aria-label="Decrease ${this._escape(name)} setpoint" ${canAdjust && !pending ? "" : "disabled"}>−</button><b>${renderedValue(target, unit)}</b><button class="zone-action adjust" data-action="up" data-entity="${this._escape(entityId || "")}" aria-label="Increase ${this._escape(name)} setpoint" ${canAdjust && !pending ? "" : "disabled"}>+</button><small>Setpoint</small></span>
+        <span class="mode">${this._escape(this._modeLabel(climateFresh ? climateMode : zone.mode))}</span>
+        ${pending ? `<small class="pending">${pendingLabel}</small>` : ""}
+      </article>`;
     }).join("");
     this.shadowRoot.innerHTML = `<style>${ClimateMasterHvacCard.styles}</style><ha-card>
       <header><h1>${this._escape(model?.attributes?.equipment_name || cfg.name)}</h1>
@@ -113,12 +180,20 @@ class ClimateMasterHvacCard extends HTMLElement {
       </section>
       <div class="labels"><span>Zone</span><span>Activity</span><span>Temp</span><span>RH</span><span>Setpoint</span><span>Mode</span></div>
       <section class="zones">${rows || '<p class="empty">Choose an Equipment Model in the card editor.</p>'}</section>
-      <footer>Read only · Activity is shown only from native thermostat feedback</footer></ha-card>`;
-    this.shadowRoot.querySelectorAll(".zone[data-entity]").forEach((button) =>
+      <footer>Controls use each mapped Home Assistant thermostat. Pending requests remain separate from reported state.</footer></ha-card>`;
+    this.shadowRoot.querySelectorAll(".details").forEach((button) =>
+      button.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-more-info", {
+        bubbles: true, composed: true, detail: { entityId: button.dataset.entity },
+      }))));
+    this.shadowRoot.querySelectorAll(".zone-action").forEach((button) =>
       button.addEventListener("click", () => {
-        this.dispatchEvent(new CustomEvent("hass-more-info", {
-          bubbles: true, composed: true, detail: { entityId: button.dataset.entity },
-        }));
+        const entityId = button.dataset.entity;
+        if (button.dataset.action === "up") this._adjustTemperature(entityId, 1);
+        else if (button.dataset.action === "down") this._adjustTemperature(entityId, -1);
+        else if (button.dataset.action === "toggle") {
+          const current = String(this._state(entityId)?.state || "").toLowerCase();
+          this._setZoneEnabled(entityId, current === "off", modeRecord?.value);
+        }
       }));
   }
   static get styles() {
@@ -139,6 +214,7 @@ class ClimateMasterHvacCard extends HTMLElement {
       .zone{width:100%;text-align:left;font:inherit;color:inherit;border:1px solid var(--edge);border-radius:10px;background:var(--secondary-background-color,rgba(255,255,255,.035));padding:8px 10px;margin:0 0 5px;min-height:54px}
       .zone:not(:disabled){cursor:pointer}.zone:focus-visible{outline:2px solid var(--primary-color)}.zone:disabled{opacity:.85}
       .zone-name{display:flex;align-items:center;gap:7px;font-weight:600;overflow-wrap:anywhere}.zone-name ha-icon{color:var(--secondary-text-color);--mdc-icon-size:19px}
+      .details,.zone-action{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer}.details{display:flex;align-items:center;gap:7px;text-align:left;min-width:0;font-weight:600}.zone-action:disabled{opacity:.45;cursor:default}.power{display:grid;place-items:center;flex:none;border:1px solid var(--edge);border-radius:50%;width:32px;height:32px}.power ha-icon{--mdc-icon-size:19px}.target{display:flex;align-items:center;justify-content:space-around;gap:3px}.target small{position:absolute;clip:rect(0 0 0 0)}.adjust{width:26px;height:28px;border-radius:7px;background:var(--secondary-background-color,#25333d);font-weight:700}.pending{grid-column:1/-1;color:var(--warning-color,#e3b55c);font-size:10px}
       .status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--secondary-text-color)}
       .status i{width:7px;height:7px;border-radius:50%;background:#9099a2;flex:none}
       .zone.heat .status i{background:#ed655f}.zone.cool .status i{background:#44bde9}.zone.muted{opacity:.7}
