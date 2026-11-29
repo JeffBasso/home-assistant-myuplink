@@ -4,6 +4,14 @@ import { pathToFileURL } from "node:url";
 
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE));
 const browser = await chromium.launch();
+
+async function assertFitsViewport(page, label) {
+  const dimensions = await page.evaluate(() => ({
+    viewport: innerWidth,
+    document: document.documentElement.scrollWidth,
+  }));
+  assert.ok(dimensions.document <= dimensions.viewport, `${label}: ${JSON.stringify(dimensions)}`);
+}
 await mkdir("artifacts", { recursive: true });
 
 try {
@@ -23,12 +31,12 @@ try {
     assert.equal(await zone.getByRole("combobox").inputValue(), "cool");
     await zone.getByRole("button", { name: "Increase Living Room setpoint" }).click();
     assert.match(await zone.locator(".target").innerText(), /72°F/);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await assertFitsViewport(page, `HVAC ${name}`);
 
     await page.goto("http://127.0.0.1:8765/demo/climatemaster_diagnostics_dhw.html");
     await page.getByRole("heading", { name: "Equipment diagnostics" }).waitFor();
     await page.locator("climatemaster-dhw-card article").first().waitFor();
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await assertFitsViewport(page, `Diagnostics and DHW ${name}`);
     await page.screenshot({ path: `artifacts/climatemaster-diagnostics-dhw-${name}.png`, fullPage: true });
     assert.deepEqual(errors, []);
     await page.close();

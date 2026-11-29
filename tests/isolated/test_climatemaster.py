@@ -23,7 +23,7 @@ def hass_config_dir(hass_tmp_config_dir):
 
 
 @pytest.mark.parametrize("with_frontend", [False, True])
-async def test_entry_modes_and_equipment_options(hass, with_frontend):
+async def test_entry_modes_and_equipment_options(hass, hass_client, with_frontend):
     """Load the real integration, call climate service and complete a zone binding."""
     if with_frontend:
         assert await async_setup_component(hass, "frontend", {})
@@ -83,6 +83,11 @@ async def test_entry_modes_and_equipment_options(hass, with_frontend):
         await hass.async_block_till_done()
         assert entry.state is ConfigEntryState.LOADED
         assert bool(hass.data.get("myuplink_climatemaster_card_registered")) is with_frontend
+        if with_frontend:
+            client = await hass_client(hass)
+            asset = await client.get("/myuplink/climatemaster-hvac-card-1.8.6-beta.4.js")
+            assert asset.status == 200
+            assert "climatemaster-hvac-card" in await asset.text()
         registry = er.async_get(hass)
         native_climate = registry.async_get_entity_id(
             "climate", DOMAIN, "myuplink_synthetic-device_1_thermostat"

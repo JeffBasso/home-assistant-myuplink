@@ -280,7 +280,7 @@ class ClimateMasterHvacCard extends HTMLElement {
   static get styles() {
     return `
       :host{display:block;color:var(--primary-text-color);--edge:var(--divider-color,#344653);font-variant-numeric:tabular-nums}
-      ha-card{padding:clamp(10px,2vw,18px);background:var(--ha-card-background,var(--card-background-color,#0c1721))}
+      ha-card{display:block;box-sizing:border-box;max-width:100%;padding:clamp(10px,2vw,18px);background:var(--ha-card-background,var(--card-background-color,#0c1721))}
       header,.summary,.summary>div{display:flex;align-items:center}header{justify-content:space-between;gap:8px;margin-bottom:10px}
       h1{font-size:clamp(19px,3vw,25px);line-height:1.2;margin:0}.health{font-size:12px;text-transform:capitalize;color:var(--secondary-text-color)}
       .health:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#89939c;margin-right:6px}
@@ -292,7 +292,7 @@ class ClimateMasterHvacCard extends HTMLElement {
       .gauge:after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card-background-color,#0c1721)}
       .labels,.zone{display:grid;grid-template-columns:minmax(120px,1.3fr) minmax(78px,.8fr) repeat(3,minmax(68px,.65fr)) minmax(55px,.5fr);align-items:center;gap:7px}
       .labels{padding:3px 10px;color:var(--secondary-text-color);font-size:11px}
-      .zone{width:100%;text-align:left;font:inherit;color:inherit;border:1px solid var(--edge);border-radius:10px;background:var(--secondary-background-color,rgba(255,255,255,.035));padding:8px 10px;margin:0 0 5px;min-height:54px}
+      .zone{box-sizing:border-box;width:100%;min-width:0;text-align:left;font:inherit;color:inherit;border:1px solid var(--edge);border-radius:10px;background:var(--secondary-background-color,rgba(255,255,255,.035));padding:8px 10px;margin:0 0 5px;min-height:54px}
       .zone:not(:disabled){cursor:pointer}.zone:focus-visible{outline:2px solid var(--primary-color)}.zone:disabled{opacity:.85}
       .zone-name{display:flex;align-items:center;gap:7px;font-weight:600;overflow-wrap:anywhere}.zone-name ha-icon{color:var(--secondary-text-color);--mdc-icon-size:19px}
       .details,.zone-action{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer}.details{display:flex;align-items:center;gap:7px;text-align:left;min-width:0;font-weight:600}.zone-action:disabled{opacity:.45;cursor:default}.power{display:grid;place-items:center;flex:none;border:1px solid var(--edge);border-radius:50%;width:32px;height:32px}.power ha-icon{--mdc-icon-size:19px}.target{display:flex;align-items:center;justify-content:space-around;gap:3px}.target small{position:absolute;clip:rect(0 0 0 0)}.adjust{width:26px;height:28px;border-radius:7px;background:var(--secondary-background-color,#25333d);font-weight:700}.pending{grid-column:1/-1;color:var(--warning-color,#e3b55c);font-size:10px}
@@ -417,7 +417,7 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
   }
   _escape(value) { return String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
-  static get styles() { return `:host{display:block}ha-card{padding:14px}header{display:flex;justify-content:space-between;align-items:center}
+  static get styles() { return `:host{display:block}ha-card{display:block;box-sizing:border-box;max-width:100%;padding:14px}header{display:flex;justify-content:space-between;align-items:center}
     h1{font-size:20px;margin:0}h2{font-size:14px;margin:14px 0 6px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     .metric{font:inherit;text-align:left;color:inherit;border:1px solid var(--divider-color,#344653);border-radius:8px;padding:8px;background:var(--secondary-background-color,transparent)}
     .metric span,.metric small{display:block}.metric b{display:block;margin-top:4px}.metric small{font-size:10px;color:var(--secondary-text-color);margin-top:4px}
@@ -476,7 +476,7 @@ class ClimateMasterDhwCard extends HTMLElement {
   }
   _escape(value) { return String(value ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
-  static get styles() { return `:host{display:block}ha-card{padding:14px}header{display:flex;justify-content:space-between}
+  static get styles() { return `:host{display:block}ha-card{display:block;box-sizing:border-box;max-width:100%;padding:14px}header{display:flex;justify-content:space-between}
     h1{font-size:20px;margin:0}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     article{border:1px solid var(--divider-color,#344653);border-radius:9px;padding:10px;background:var(--secondary-background-color,transparent)}
     article h2{font-size:15px;margin:0 0 10px}.values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
