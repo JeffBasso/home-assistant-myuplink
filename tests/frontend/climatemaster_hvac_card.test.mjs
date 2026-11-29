@@ -128,3 +128,18 @@ test("hides capacity unless a fresh native percentage is available", () => {
   }};
   assert.match(card.shadowRoot.innerHTML, /<b>—<\/b>/);
 });
+
+test("does not show active heating for an Off zone", () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  card.setConfig({ zones: [five[0]] });
+  card.hass = { states: {
+    [five[0]]: {
+      ...climate(five[0], 71, 44, 72, "heating"),
+      state: "off",
+    },
+  }};
+  const html = card.shadowRoot.innerHTML;
+  assert.match(html, /class="zone"/);
+  assert.doesNotMatch(html, /class="zone heat"/);
+});
