@@ -58,6 +58,7 @@ class ClimateMasterHvacCard extends HTMLElement {
       Number(capacityRecord.value) >= 0 && Number(capacityRecord.value) <= 100
       ? Math.round(Number(capacityRecord.value)) : null;
     const fanRecord = this._measurement(960433);
+    const fanActive = fanRecord && Number.isFinite(Number(fanRecord.value)) && Number(fanRecord.value) > 0;
     const fanText = fanRecord ? `${fanRecord.value ?? "—"} ${fanRecord.unit || ""}`.trim() : "—";
     const state = modelFresh ? model.state : "unavailable";
     const online = modelFresh && state === "online";
@@ -107,7 +108,7 @@ class ClimateMasterHvacCard extends HTMLElement {
       <span class="health ${online ? "online" : ""}">${!modelFresh ? "Stale / unavailable" : state}</span></header>
       <section class="summary" aria-label="Equipment status">
         <div><ha-icon icon="mdi:thermostat"></ha-icon><span><b>${this._escape(mode)}</b><small>Unit mode</small></span></div>
-        <div><ha-icon icon="mdi:fan"></ha-icon><span><b>${this._escape(fanText)}</b><small>Fan telemetry</small></span></div>
+        <div><ha-icon class="${fanActive ? "fan-spin" : ""}" icon="mdi:fan"></ha-icon><span><b>${this._escape(fanText)}</b><small>Fan telemetry</small></span></div>
         <div><i class="gauge" style="--capacity:${capacity ?? 0}%"></i><span><b>${capacity === null ? "—" : capacity + "%"}</b><small>Utilization</small></span></div>
       </section>
       <div class="labels"><span>Zone</span><span>Activity</span><span>Temp</span><span>RH</span><span>Setpoint</span><span>Mode</span></div>
@@ -142,10 +143,12 @@ class ClimateMasterHvacCard extends HTMLElement {
       .status i{width:7px;height:7px;border-radius:50%;background:#9099a2;flex:none}
       .zone.heat .status i{background:#ed655f}.zone.cool .status i{background:#44bde9}.zone.muted{opacity:.7}
       .zone.heat .status{color:#ed817b}.zone.cool .status{color:#6ccdf1}.pulse{animation:cm-pulse 2s ease-in-out infinite}
+      .fan-spin{animation:cm-fan-spin 2s linear infinite;transform-origin:center}
       .reading b{font-size:16px}.reading small{font-size:10px}.mode{font-size:12px;color:var(--secondary-text-color)}
       footer{font-size:10px;color:var(--secondary-text-color);padding:3px 2px}.empty{color:var(--secondary-text-color);padding:10px}
       @keyframes cm-pulse{0%,100%{box-shadow:0 0 1px #ef6b64}50%{box-shadow:0 0 7px #ef6b64}}
-      @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+      @keyframes cm-fan-spin{to{transform:rotate(360deg)}}
+      @media(prefers-reduced-motion:reduce){.pulse,.fan-spin{animation:none}}
       @media(max-width:600px){.labels{display:none}.zone{grid-template-columns:minmax(78px,1fr) 42px minmax(45px,.55fr);gap:3px 5px;padding:4px 6px}
       .zone-name{grid-area:1/1}.status{grid-area:1/2/2/4;justify-self:end;font-size:10px}.zone .reading:nth-of-type(3){grid-area:2/1}
       .zone .reading:nth-of-type(4){grid-area:2/2}.zone .reading:nth-of-type(5){grid-area:2/3}
