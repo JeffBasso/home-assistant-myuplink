@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClimateMaster DHW and diagnostics demo · simulated data</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#061019;color:#edf4f7;font:16px system-ui,sans-serif}
+main{max-width:1100px;margin:auto}.demo-label{font-size:12px;color:#f4bd66;text-transform:uppercase;letter-spacing:.12em}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:start}
+climatemaster-diagnostics-card,climatemaster-dhw-card{display:block;--primary-text-color:#edf4f7;--secondary-text-color:#aebac2;--divider-color:#33444f;--card-background-color:#101d27;--secondary-background-color:#15232d}
+ha-card{display:block;border:1px solid #253742;border-radius:16px}
+ha-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px}
+@media(max-width:760px){body{padding:10px}.layout{grid-template-columns:1fr;gap:10px}}
+</style>
+<script>customElements.define("ha-icon",class extends HTMLElement{connectedCallback(){this.textContent=(this.getAttribute("icon")||"").includes("fan")?"✣":"⌂";}});</script>
+<script type="module" src="../custom_components/myuplink/frontend/climatemaster_hvac_card.js"></script>
+</head>
+<body><main>
+<p class="demo-label">Synthetic demonstration · simulated telemetry and water heater states</p>
+<div class="layout">
+<climatemaster-diagnostics-card id="diagnostics"></climatemaster-diagnostics-card>
+<climatemaster-dhw-card id="dhw"></climatemaster-dhw-card>
+</div></main>
+<script>
+const stamp=new Date().toISOString();
+const states={
+  "sensor.synthetic_equipment_model":{
+    state:"online",last_reported:stamp,
+    attributes:{equipment_name:"Downstairs HVAC · synthetic",measurements:{
+      "960130":{value:"Heat",unit:"",native:true,fresh:true},
+      "960422":{value:42,unit:"%",native:true,fresh:true},
+      "960433":{value:730,unit:"rpm",native:true,fresh:true},
+      "960442":{value:9.2,unit:"gpm",native:true,fresh:true},
+      "960445":{value:58.4,unit:"°F",native:true,fresh:true},
+      "960446":{value:65.1,unit:"°F",native:true,fresh:true},
+      "960447":{value:18.2,unit:"psi",native:true,fresh:true},
+      "960430":{value:92.1,unit:"°F",native:true,fresh:true},
+      "800457":{value:119,unit:"°F",native:true,fresh:true},
+      "800458":{value:114,unit:"°F",native:true,fresh:true}
+    }}
+  },
+  "water_heater.synthetic_dhw_one":{
+    state:"heat_pump",last_reported:stamp,
+    attributes:{friendly_name:"Synthetic DHW · Unit 1",current_temperature:119,target_temperature:125,
+      temperature_unit:"°F",current_operation:"heat_pump"}
+  },
+  "water_heater.synthetic_dhw_two":{
+    state:"eco",last_reported:stamp,
+    attributes:{friendly_name:"Synthetic DHW · Unit 2",current_temperature:116,target_temperature:125,
+      temperature_unit:"°F",current_operation:"idle"}
+  }
+};
+const diagnostics=document.querySelector("#diagnostics");
+diagnostics.setConfig({equipment_entity:"sensor.synthetic_equipment_model"});
+diagnostics.hass={states};
+const dhw=document.querySelector("#dhw");
+dhw.setConfig({name:"Domestic hot water",entities:["water_heater.synthetic_dhw_one","water_heater.synthetic_dhw_two"]});
+dhw.hass={states};
+</script></body></html>
