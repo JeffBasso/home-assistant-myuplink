@@ -210,8 +210,6 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
 class EquipmentMeasurementSensor(_EquipmentCoordinatorEntity, SensorEntity):
     """Expose a native equipment point from its owning iGate device."""
 
-    _attr_state_class = SensorStateClass.MEASUREMENT
-
     def __init__(
         self,
         coordinator: DataUpdateCoordinator,
@@ -225,6 +223,8 @@ class EquipmentMeasurementSensor(_EquipmentCoordinatorEntity, SensorEntity):
             f"{DOMAIN}_equipment_{equipment_id}_parameter_{parameter_id}"
         )
         self._attr_name = POINT_NAMES[parameter_id]
+        if parameter_id not in (960130, 800150, 800148, 160142):
+            self._attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
     def _source(self) -> tuple[Device, Parameter] | None:
