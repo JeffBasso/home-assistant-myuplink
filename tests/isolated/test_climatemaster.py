@@ -46,8 +46,7 @@ async def test_entry_modes_and_equipment_options(hass, with_frontend):
         system = System({"systemId": "synthetic-system", "name": "Test"}, api)
         device = Device({
             "id": "synthetic-device",
-            "product": {"name": "Synthetic Thermostat"},
-            "serialNumber": "synthetic-serial",
+            "product": {"name": "Synthetic Thermostat", "serialNumber": "synthetic-serial"},
             "connectionState": "Connected",
             "currentFwVersion": "test",
         }, system)

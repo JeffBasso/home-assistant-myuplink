@@ -1,7 +1,7 @@
 {
-  "after_dependencies": ["frontend"],
   "domain": "myuplink",
   "name": "myUplink",
+  "after_dependencies": ["frontend"],
   "codeowners": [
     "@jaroschek"
   ],
