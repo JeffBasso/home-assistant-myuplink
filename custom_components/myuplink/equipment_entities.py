@@ -8,6 +8,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
@@ -140,13 +141,16 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
         if model is None:
             return {"equipment_id": self._equipment_id, "freshness": "unavailable"}
 
+        registry = er.async_get(self.hass)
         zones = [
             {
                 "key": zone.key,
                 "zone_id": zone.zone_id,
                 "device_id": zone.device_id,
                 "name": zone.name,
-                "climate_entity_id": zone.climate_entity_id,
+                "climate_entity_id": zone.climate_entity_id or registry.async_get_entity_id(
+                    "climate", DOMAIN, f"{DOMAIN}_{zone.device_id}_{zone.zone_id}_thermostat"
+                ),
                 "available": zone.available,
                 "mode": zone.mode,
                 "temperature": zone.temperature,
@@ -188,9 +192,9 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
             "missing_device_ids": list(model.missing_device_ids),
             "zones": zones,
             "zone_entities": [
-                zone.climate_entity_id
-                for zone in model.zones
-                if zone.climate_entity_id
+                zone["climate_entity_id"]
+                for zone in zones
+                if zone["climate_entity_id"]
             ],
             "capabilities": sorted(model.capabilities),
             "firmware_versions": model.firmware_versions,

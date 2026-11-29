@@ -1,5 +1,6 @@
-/* ClimateMaster card. Zone controls use native HA climate services; group synchronization remains pending. */
+/* ClimateMaster card. Zone controls use native HA climate services; shared modes are coordinated by the native backend when configured. */
 const CARD_TYPE = "climatemaster-hvac-card";
+const MODE_REQUEST_TIMEOUT_MS = 12 * 60 * 1000;
 const MAX_STALE_MS = 25 * 60 * 1000;
 
 class ClimateMasterHvacCard extends HTMLElement {
@@ -41,6 +42,11 @@ class ClimateMasterHvacCard extends HTMLElement {
     if (!this._hass) return;
     for (const [entityId, pending] of this._pending) {
       if (pending.failed) continue;
+      if (pending.submitted && Date.now() - pending.issuedAt >= MODE_REQUEST_TIMEOUT_MS) {
+        pending.failed = true;
+        pending.timedOut = true;
+        continue;
+      }
       const state = this._state(entityId);
       const changedAt = Date.parse(state?.last_updated || state?.last_changed || "");
       if (!state || !Number.isFinite(changedAt) || changedAt < pending.issuedAt) continue;
@@ -90,10 +96,13 @@ class ClimateMasterHvacCard extends HTMLElement {
       { kind: "temperature", value });
   }
   async _setZoneEnabled(entityId, enabled, equipmentMode) {
-    const state = this._state(entityId);
-    if (!state || !this._fresh(state) || ["unknown", "unavailable"].includes(state.state)) return false;
-    let mode = enabled ? this._modeLabel(equipmentMode).toLowerCase() : "off";
+    const mode = enabled ? this._modeLabel(equipmentMode).toLowerCase() : "off";
     if (enabled && !["heat", "cool"].includes(mode)) return false;
+    return this._setZoneMode(entityId, mode);
+  }
+  async _setZoneMode(entityId, mode) {
+    const state = this._state(entityId);
+    if (!state || !this._fresh(state) || ["unknown", "unavailable", mode].includes(state.state)) return false;
     const modes = state.attributes?.hvac_modes;
     if (!Array.isArray(modes) ||
         !modes.map((item) => String(item).toLowerCase()).includes(mode)) return false;
@@ -117,13 +126,14 @@ class ClimateMasterHvacCard extends HTMLElement {
     const mode = this._modeLabel(modeRecord?.value);
     const capacityRecord = this._measurement(960422);
     const capacity = capacityRecord && capacityRecord.unit === "%" &&
-      Number.isFinite(Number(capacityRecord.value)) &&
+      capacityRecord.value != null && Number.isFinite(Number(capacityRecord.value)) &&
       Number(capacityRecord.value) >= 0 && Number(capacityRecord.value) <= 100
       ? Math.round(Number(capacityRecord.value)) : null;
     const fanRecord = this._measurement(960433);
     const fanActive = fanRecord && Number.isFinite(Number(fanRecord.value)) && Number(fanRecord.value) > 0;
     const fanText = fanRecord ? `${fanRecord.value ?? "—"} ${fanRecord.unit || ""}`.trim() : "—";
     const state = modelFresh ? model.state : "unavailable";
+    const standalone = !cfg.equipment_entity;
     const online = modelFresh && state === "online";
     const rows = zones.map((zone) => {
       const entityId = typeof zone === "string" ? zone : zone.climate_entity_id;
@@ -147,7 +157,8 @@ class ClimateMasterHvacCard extends HTMLElement {
       const status = !available ? (stale ? "Stale or unavailable" : "Unavailable") :
         operating ? (operating === "heat" ? "Heating" : "Cooling") :
           climateFresh && climateState.state === "off" ? "Off" :
-          climateFresh ? "Idle" : "Activity unavailable";
+          action === "idle" ? "Idle" : action === "fan" ? "Fan" :
+            action === "drying" ? "Drying" : "Activity unavailable";
       const number = (value) => value !== null && value !== undefined &&
         Number.isFinite(Number(value)) ? Number(value) : null;
       const renderedValue = (value, suffix) => {
@@ -158,17 +169,24 @@ class ClimateMasterHvacCard extends HTMLElement {
       const powerIcon = climateMode === "off" ? "mdi:power-off" : "mdi:power";
       const powerLabel = climateMode === "off" ? "Enable zone" : "Disable zone";
       const pending = entityId && this._pending.get(entityId);
-      const pendingLabel = pending ? (pending.failed ? "Command failed" :
+      const pendingLabel = pending ? (pending.failed ? (pending.timedOut ? "Confirmation timed out" : "Command failed") :
         pending.submitted ? "Awaiting thermostat update" : "Sending command…") : "";
       const features = Number(attrs.supported_features);
       const nativeModes = Array.isArray(attrs.hvac_modes)
         ? attrs.hvac_modes.map((item) => String(item).toLowerCase()) : [];
       const equipmentMode = this._modeLabel(modeRecord?.value).toLowerCase();
-      const canAdjust = Boolean(climateFresh && Number.isFinite(number(attrs.temperature)) &&
+      const writable = climateFresh && (standalone || (modelFresh && zone.available));
+      const canSelectMode = writable && this._hass?.callService && nativeModes.length > 1;
+      const modeControl = canSelectMode
+        ? `<select class="mode-select" data-entity="${this._escape(entityId)}" aria-label="${this._escape(name)} mode" ${pending && !pending.failed ? "disabled" : ""}>
+          ${nativeModes.map((item) => `<option value="${this._escape(item)}" ${item === climateMode ? "selected" : ""}>${this._escape(this._modeLabel(item))}</option>`).join("")}
+        </select>`
+        : this._escape(this._modeLabel(climateFresh ? climateMode : zone.mode));
+      const canAdjust = Boolean(writable && Number.isFinite(number(attrs.temperature)) &&
         Number.isFinite(features) && (features & 1) === 1 &&
         Number.isFinite(Number(attrs.target_temp_step)) && Number(attrs.target_temp_step) > 0 &&
         Number.isFinite(Number(attrs.min_temp)) && Number.isFinite(Number(attrs.max_temp)));
-      const canToggle = Boolean(climateFresh && this._hass?.callService &&
+      const canToggle = Boolean(writable && this._hass?.callService &&
         nativeModes.includes(climateMode === "off" ? equipmentMode : "off"));
       return `<article class="zone ${!available ? "muted" : operating}" data-entity="${this._escape(entityId || "")}">
         <div class="zone-name"><button class="details" data-entity="${this._escape(entityId || "")}" aria-label="Open ${this._escape(name)} thermostat details"><ha-icon icon="mdi:thermostat" aria-hidden="true"></ha-icon><span>${this._escape(name)}</span></button>
@@ -177,25 +195,27 @@ class ClimateMasterHvacCard extends HTMLElement {
         <span class="reading"><b>${renderedValue(current, unit)}</b><small>Room</small></span>
         <span class="reading"><b>${renderedValue(humidity, "%")}</b><small>RH</small></span>
         <span class="reading target"><button class="zone-action adjust" data-action="down" data-entity="${this._escape(entityId || "")}" aria-label="Decrease ${this._escape(name)} setpoint" ${canAdjust && (!pending || pending.failed) ? "" : "disabled"}>−</button><b>${renderedValue(target, unit)}</b><button class="zone-action adjust" data-action="up" data-entity="${this._escape(entityId || "")}" aria-label="Increase ${this._escape(name)} setpoint" ${canAdjust && (!pending || pending.failed) ? "" : "disabled"}>+</button><small>Setpoint</small></span>
-        <span class="mode">${this._escape(this._modeLabel(climateFresh ? climateMode : zone.mode))}</span>
+        <span class="mode">${modeControl}</span>
         ${pending ? `<small class="pending">${pendingLabel}</small>` : ""}
       </article>`;
     }).join("");
     this.shadowRoot.innerHTML = `<style>${ClimateMasterHvacCard.styles}</style><ha-card>
       <header><h1>${this._escape(model?.attributes?.equipment_name || cfg.name)}</h1>
-      <span class="health ${online ? "online" : ""}">${!modelFresh ? "Stale / unavailable" : state}</span></header>
-      <section class="summary" aria-label="Equipment status">
+      <span class="health ${online ? "online" : ""}">${standalone ? "Thermostats" : !modelFresh ? "Stale / unavailable" : state}</span></header>
+      ${standalone ? "" : `<section class="summary" aria-label="Equipment status">
         <div><ha-icon icon="mdi:thermostat"></ha-icon><span><b>${this._escape(mode)}</b><small>Unit mode</small></span></div>
         <div><ha-icon class="${fanActive ? "fan-spin" : ""}" icon="mdi:fan"></ha-icon><span><b>${this._escape(fanText)}</b><small>Fan telemetry</small></span></div>
         <div><i class="gauge" style="--capacity:${capacity ?? 0}%"></i><span><b>${capacity === null ? "—" : capacity + "%"}</b><small>Utilization</small></span></div>
-      </section>
+      </section>`}
       <div class="labels"><span>Zone</span><span>Activity</span><span>Temp</span><span>RH</span><span>Setpoint</span><span>Mode</span></div>
-      <section class="zones">${rows || '<p class="empty">Choose an Equipment Model in the card editor.</p>'}</section>
+      <section class="zones">${rows || '<p class="empty">Choose an Equipment Model or thermostat in the card editor.</p>'}</section>
       <footer>Controls use each mapped Home Assistant thermostat. Pending requests remain separate from reported state.</footer></ha-card>`;
     this.shadowRoot.querySelectorAll(".details").forEach((button) =>
       button.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-more-info", {
         bubbles: true, composed: true, detail: { entityId: button.dataset.entity },
       }))));
+    this.shadowRoot.querySelectorAll(".mode-select").forEach((select) =>
+      select.addEventListener("change", () => this._setZoneMode(select.dataset.entity, select.value)));
     this.shadowRoot.querySelectorAll(".zone-action").forEach((button) =>
       button.addEventListener("click", () => {
         const entityId = button.dataset.entity;
@@ -234,6 +254,7 @@ class ClimateMasterHvacCard extends HTMLElement {
       .reading b{font-size:16px}.reading small{font-size:10px}.mode{font-size:12px;color:var(--secondary-text-color)}
       footer{font-size:10px;color:var(--secondary-text-color);padding:3px 2px}.empty{color:var(--secondary-text-color);padding:10px}
       @keyframes cm-pulse{0%,100%{box-shadow:0 0 1px currentColor}50%{box-shadow:0 0 7px currentColor}}
+      .mode-select{max-width:100%;font:inherit;color:inherit;background:var(--card-background-color,#0c1721);border:1px solid var(--edge);border-radius:4px}
       @keyframes cm-fan-spin{to{transform:rotate(360deg)}}
       @media(prefers-reduced-motion:reduce){.pulse,.fan-spin{animation:none}}
       @media(max-width:600px){.labels{display:none}.zone{grid-template-columns:minmax(78px,1fr) 42px minmax(45px,.55fr);gap:3px 5px;padding:4px 6px}

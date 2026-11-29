@@ -311,3 +311,21 @@ test("failed native climate calls can be retried without optimistic state change
   assert.match(card.shadowRoot.innerHTML, /Awaiting thermostat update/);
   assert.match(card.shadowRoot.innerHTML, /71°F/);
 });
+
+test("standalone thermostat offers native mode selection without equipment telemetry", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const calls = [];
+  card.setConfig({ zones: [five[0]] });
+  card.hass = { states: { [five[0]]: climate(five[0], 70, 42, 71) },
+    callService: async (...args) => calls.push(args) };
+  assert.match(card.shadowRoot.innerHTML, /class="mode-select"/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /aria-label="Equipment status"/);
+  assert.equal(await card._setZoneMode(five[0], "auto"), false);
+  assert.equal(await card._setZoneMode(five[0], "cool"), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][2].hvac_mode, "cool");
+  card._pending.get(five[0]).issuedAt -= 13 * 60 * 1000;
+  card.hass = card._hass;
+  assert.match(card.shadowRoot.innerHTML, /Confirmation timed out/);
+});

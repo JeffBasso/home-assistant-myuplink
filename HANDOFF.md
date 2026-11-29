@@ -73,6 +73,10 @@ Rollback: restore the exact backed-up integration tree and prior config-entry op
 
 Writes are serialized by equipment on the native climate service path. The existing API throttle budgets the underlying requests. Heat/Cool preflights native capability and complete fresh membership, preserves non-initiating Off zones and leaves setpoints untouched. Uncertain or partial dispatch stops and requires observation of a new snapshot. External climate bindings block shared dispatch until write ownership is verified. This checkpoint uses simulated equipment only.
 
+## HVAC controls checkpoint
+
+The card offers a native mode selector for fresh, available thermostats. Standalone selection works without an Equipment Model. The model can link integration-owned climates through exact registry identity, while explicit external bindings take precedence. Missing acknowledgment is surfaced on a later HA update and can be retried. Native fan and humidity writes still require source capability evidence.
+
 ## Next executable task
 
 The first isolated Core run exposed a missing frontend-initialization guard. The integration now orders itself after the frontend when configured and skips card registration in headless Core. Review the next remote Actions job for isolated Core setup, a native climate service, the equipment Options Flow and unload. The fixture supplies synthetic data and replaces OAuth and myUplink writes. Continue with native DHW capability coverage. Keep group synchronization and physical commands gated until mocked coordination and owner approval are complete.
