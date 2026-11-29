@@ -267,7 +267,7 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
     assert (await client.receive_json())["success"]
     await client.send_json({
         "id": 2, "type": "lovelace/config/save", "url_path": "climatemaster-staging",
-        "config": {"views": [{"title": "Staging", "path": "staging", "cards": [
+        "config": {"views": [{"title": "Staging", "path": "staging", "type": "masonry", "cards": [
             {"type": "custom:climatemaster-hvac-card", "equipment_entity": model_id},
             {"type": "custom:climatemaster-diagnostics-card", "equipment_entity": model_id},
             {"type": "custom:climatemaster-dhw-card", "entities": ["water_heater.synthetic"]},

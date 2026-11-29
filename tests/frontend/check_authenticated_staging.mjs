@@ -57,6 +57,18 @@ try {
       assert.deepEqual(editors, [true, true, true]);
       await page.screenshot({ path: `${output}/${layout}.png`, fullPage: true });
       assert.equal(new URL(page.url()).pathname, "/climatemaster-staging/staging");
+      if (layout === "desktop") {
+        await page.goto(origin + "/climatemaster-staging/staging?edit=1");
+        await page.getByRole("button", { name: "Add card", exact: true }).click({ timeout: 10000 });
+        const picker = page.locator("hui-card-picker");
+        await picker.locator("ha-input-search input").fill("ClimateMaster", { timeout: 10000 });
+        for (const name of ["ClimateMaster HVAC", "ClimateMaster Diagnostics", "ClimateMaster Domestic Hot Water"]) {
+          await picker.getByText(name, { exact: true }).waitFor({ timeout: 10000 });
+        }
+        await picker.getByText("ClimateMaster HVAC", { exact: true }).click();
+        await page.locator("climatemaster-hvac-card-editor ha-form").waitFor({ timeout: 10000 });
+        await page.screenshot({ path: `${output}/native-card-editor.png`, fullPage: true });
+      }
       if (layout === "mobile") {
         await hvac.locator(".mode-select").selectOption("heat");
         await hvac.getByText(/Awaiting (equipment telemetry|thermostat update)/).waitFor({ timeout: 5000 });
