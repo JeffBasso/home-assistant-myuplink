@@ -19,6 +19,7 @@ from .equipment_model import EquipmentModel, build_equipment_models
 POINT_NAMES: dict[int, str] = {
     960130: "Operating mode",
     960422: "System utilization",
+    960433: "Central blower speed",
     960430: "Leaving air temperature",
     960442: "Loop flow rate",
     960445: "Entering water temperature",
@@ -153,9 +154,13 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
         ]
         measurements = {
             str(parameter_id): {
-                "value": parameter.value
-                if parameter.value is not None
-                else parameter.string_value,
+                "value": (
+                    parameter.string_value
+                    if parameter_id == 960130 and parameter.string_value
+                    else parameter.value
+                    if parameter.value is not None
+                    else parameter.string_value
+                ),
                 "unit": parameter.unit,
                 "measured_at": parameter.timestamp,
                 "source_device_id": device.id,
@@ -166,6 +171,7 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
         }
         return {
             "equipment_id": model.equipment_id,
+            "equipment_name": model.name,
             "equipment_type": model.equipment_type,
             "device_ids": list(model.device_ids),
             "available_device_ids": list(model.available_device_ids),
