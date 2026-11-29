@@ -69,7 +69,7 @@ class ClimateMasterHvacCard extends HTMLElement {
       const sourceFresh = entityId ? climateFresh : modelFresh && zone.available;
       const stale = Boolean((model || entityId) && !sourceFresh);
       const attrs = climateFresh ? climateState.attributes || {} : {};
-      const name = attrs.friendly_name || zone.name || entityId || zone.key || "Zone";
+      const name = zone.name || attrs.friendly_name || entityId || zone.key || "Zone";
       const current = climateFresh ? attrs.current_temperature : zone.temperature;
       const humidity = climateFresh ? attrs.current_humidity : zone.humidity;
       const target = climateFresh ? attrs.temperature :
