@@ -23,7 +23,7 @@
 +
 +### Next implementation sequence
 +
-+1. Pass the exact candidate commit's CI, Python regression, import/compile and hassfest checks.
++1. Pass CI, Python regression, import/compile and hassfest on the exact candidate commit; latest recorded candidate is 9ca3a0ec8930d30af6683e90ac2060a32d296ee9 and its jobs were pending at the checkpoint.
 +2. Implement the minimal ClimateMaster Equipment Model using existing coordinator data and the verified downstairs membership; support other HA integration entities as bindings without building a general-purpose framework.
 +3. Connect the card to verified equipment membership so its zones populate dynamically, then verify the five-zone view with fresh data at desktop and 360–430 CSS px mobile widths.
 +4. Complete production release preparation and verify narrow file/config rollback. Obtain explicit approval before installing the candidate or restarting Core.
@@ -33,3 +33,11 @@
 +
 +Campton Hills HVAC and predictive energy management are entirely separate. Do not share equipment membership or project implementation. Details and full acceptance/recovery gates are in the GitHub development reference `docs/PHASE4D.md` and roadmap `docs/CLIMATEMASTER_ROADMAP.md`.
 *** End Patch
+# Overnight implementation supplement (2026-11-29)
+# Apply only after the main patch above has been applied and reviewed.
+
+The development fork now contains a minimal cached-data Equipment Model, explicit local equipment/zone association options, native model and measurement sensors, a dynamic read-only HVAC card, a shared diagnostics card, and a read-only domestic hot water card. It also contains synthetic layout tests for 1, 3, 5, 10 and 20 zones and a desktop/mobile screenshot workflow. Current branch: `climatemaster-application`; candidate commit at the time this supplement was prepared: `9ca3a0ec8930d30af6683e90ac2060a32d296ee9`.
+
+The screenshot artifact from the passing simulated browser run at commit `bf8e4032048ba35fe499f730995f265f997b549b` is available in [Actions run 46236831943](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46236831943). Its values are synthetic; this is not live Home Assistant verification. Check all Actions jobs on the latest commit before installation. HACS repository-metadata validation still requires owner/admin changes to repository topics/issues settings; no administrative setting was changed.
+
+Controls and equipment mode synchronization, live membership verification, Template Climate identity/history migration, DHW write ownership/propagation, full native diagnostic mapping, dashboard placement wizard and production rollout remain incomplete. Production was not changed, restarted, or sent equipment commands. The actual HA handoff file remains pending; verify it after applying this consolidated patch through an authorized file editor.
