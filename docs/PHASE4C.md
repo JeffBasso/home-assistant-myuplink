@@ -62,3 +62,13 @@ The same tool's read-only diagnostics request returned that diagnostics are unav
 The sanitized, read-only reporter remains staged at packages/climatemaster_zone_diagnostics.py.staged on the HA host; it has not been activated. No coordinator refresh, cloud request, component edit, restart, or equipment command was performed for this check. Existing registry and indexed-point evidence remains the only verified current association evidence; response-level zone IDs/names and parent relationships remain unverified.
 
 Next Phase 5 evidence gate: after the Phase 4 candidate and regression suite pass, obtain approval for the planned controlled Core restart, activate the read-only reporter, and inspect only normal coordinator snapshots. Keep 600-second polling and preserve the current downstairs-only Smart Home Zones scope.
+
+## Downstairs registry relationship preview — read only, 2026-11-29
+
+The existing package climate definitions and equipment metadata agree on the five manually confirmed downstairs members: climate.climatemaster_basement_landing, climate.climatemaster_atrium, climate.climatemaster_family_room, climate.climatemaster_front_room, and climate.climatemaster_office.
+
+Read-only entity/device registry lookups confirm five distinct native iGate device records, each assigned to the corresponding room area and all under the same myUplink config entry. None of the five has a parent_device_id or via_device_id. The native downstairs unit operating-mode sensor is attached to the same HA device record as the Basement Landing thermostat points. This is shared point hosting, not proof that Basement Landing is a master thermostat or that other zone devices are parented to it.
+
+Discovery preview (verified existing manual membership; not yet automatically provisioned): one downstairs geothermal group with the five climate entities listed above. The existing packages/climatemaster_equipment.yaml remains the authoritative membership source. HA registry relationships alone cannot reliably infer the group because all five devices lack parent/via links. Smart Home Zones response-level IDs/names and native parent equipment identifiers remain unverified because the active diagnostics platform is absent and no refresh was initiated.
+
+Implementation implication: use an existing manually confirmed group as a seed or require an explicit selection when discovery cannot establish parentage. Do not infer equipment association from room areas, shared config-entry membership, or the fact that unit telemetry is hosted on the Basement Landing iGate. Keep upstairs excluded until its firmware upgrade and capability check.
