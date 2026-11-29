@@ -23,21 +23,18 @@
 +
 +### Next implementation sequence
 +
-+1. Pass CI, Python regression, import/compile and hassfest on the exact candidate commit; latest recorded candidate is 9ca3a0ec8930d30af6683e90ac2060a32d296ee9 and its jobs were pending at the checkpoint.
-+2. Implement the minimal ClimateMaster Equipment Model using existing coordinator data and the verified downstairs membership; support other HA integration entities as bindings without building a general-purpose framework.
-+3. Connect the card to verified equipment membership so its zones populate dynamically, then verify the five-zone view with fresh data at desktop and 360–430 CSS px mobile widths.
-+4. Complete production release preparation and verify narrow file/config rollback. Obtain explicit approval before installing the candidate or restarting Core.
-+5. Keep equipment controls disabled until command ownership, acknowledgment, feedback-loop and quota behavior are verified. Obtain separate approval before physical equipment writes.
-+6. Implement independent DHW and shared diagnostics views from existing native state. Keep DHW out of HVAC synchronization.
-+7. After the ClimateMaster application is operational and validated, start a separate hydronic phase for the three inventory-only basement hydronic thermostats, prioritizing radiant floor heating over basement forced-air heating.
++1. Check the latest candidate's CI, Python regression, JavaScript tests, compile/import and hassfest results before release.
++2. Verify explicit downstairs membership and model-sensor freshness using a test HA copy or approved production migration; the synthetic demo is not live validation.
++3. Review entity IDs, recorder continuity, config-entry rollback and platform setup while retaining all existing Template Climate entities.
++4. Complete the shared command ownership, acknowledgment, feedback-loop and quota logic in mocked tests. Obtain separate approval before any physical equipment writes.
++5. Verify native DHW capability ownership and finish diagnostic point/history mapping; absent values must remain unavailable.
++6. Implement safe dashboard placement only through supported Lovelace mechanisms; until then use the native card picker and leave user layouts untouched.
++7. Obtain explicit approval before candidate installation or Core restart. After ClimateMaster operation is validated, begin the separate hydronic phase prioritizing radiant floor heat over basement forced-air.
 +
++The development fork now includes a minimal cached-data Equipment Model, explicit local equipment/zone association options, native model and measurement sensors, a dynamic read-only HVAC card, shared diagnostics and read-only DHW cards. The HVAC card renders zone membership from the model; a mapped climate entity supplies native activity feedback, and unbound Smart Home Zones use cached values while activity remains unavailable. All cards are read-only and do not issue API or HA service calls.
++
++The frontend suite includes synthetic 1, 3, 5, 10 and 20-zone layouts. A successful browser screenshot run at commit bf8e4032048ba35fe499f730995f265f997b549b produced a synthetic desktop/mobile artifact in [Actions run 46236831943](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46236831943). This is not live Home Assistant verification. Latest candidate at this checkpoint is 9ca3a0ec8930d30af6683e90ac2060a32d296ee9; verify its complete CI before relying on it. HACS metadata validation remains an owner/admin repository setting.
++
++Controls/synchronization, verified live membership, migration of Template Climate IDs/history, shared DHW write semantics, full compressor/energy/fault mappings, dashboard wizard and production activation are outstanding. Production has not been modified or restarted; no physical equipment commands were sent.
 +Campton Hills HVAC and predictive energy management are entirely separate. Do not share equipment membership or project implementation. Details and full acceptance/recovery gates are in the GitHub development reference `docs/PHASE4D.md` and roadmap `docs/CLIMATEMASTER_ROADMAP.md`.
 *** End Patch
-# Overnight implementation supplement (2026-11-29)
-# Apply only after the main patch above has been applied and reviewed.
-
-The development fork now contains a minimal cached-data Equipment Model, explicit local equipment/zone association options, native model and measurement sensors, a dynamic read-only HVAC card, a shared diagnostics card, and a read-only domestic hot water card. It also contains synthetic layout tests for 1, 3, 5, 10 and 20 zones and a desktop/mobile screenshot workflow. Current branch: `climatemaster-application`; candidate commit at the time this supplement was prepared: `9ca3a0ec8930d30af6683e90ac2060a32d296ee9`.
-
-The screenshot artifact from the passing simulated browser run at commit `bf8e4032048ba35fe499f730995f265f997b549b` is available in [Actions run 46236831943](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46236831943). Its values are synthetic; this is not live Home Assistant verification. Check all Actions jobs on the latest commit before installation. HACS repository-metadata validation still requires owner/admin changes to repository topics/issues settings; no administrative setting was changed.
-
-Controls and equipment mode synchronization, live membership verification, Template Climate identity/history migration, DHW write ownership/propagation, full native diagnostic mapping, dashboard placement wizard and production rollout remain incomplete. Production was not changed, restarted, or sent equipment commands. The actual HA handoff file remains pending; verify it after applying this consolidated patch through an authorized file editor.
