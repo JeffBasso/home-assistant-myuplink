@@ -1,4 +1,4 @@
-/* ClimateMaster equipment card. Read-only until a shared command path is verified. */
+/* ClimateMaster card. Zone controls use native HA climate services; group synchronization remains pending. */
 const CARD_TYPE = "climatemaster-hvac-card";
 const MAX_STALE_MS = 25 * 60 * 1000;
 
