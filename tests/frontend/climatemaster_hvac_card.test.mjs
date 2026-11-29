@@ -54,6 +54,7 @@ test("renders five selected climate states with native per-zone controls", () =>
   assert.match(html, /68°F/);
   assert.match(html, /Heating/);
   assert.match(html, /class="zone-action power"/);
+  assert.match(html, /class="zone-action power pulse"/);
   assert.match(html, /class="zone-action adjust"/);
   assert.match(html, /Controls use each mapped Home Assistant thermostat/);
   assert.doesNotMatch(source, /fetch\s*\(/);
@@ -276,5 +277,37 @@ test("failed native service remains visibly failed and does not claim state chan
     callService: async () => { throw new Error("mock service failure"); } };
   assert.equal(await card._adjustTemperature(five[0], 1), false);
   assert.ok(card.shadowRoot.innerHTML.includes("Command failed"));
+  assert.match(card.shadowRoot.innerHTML, /71°F/);
+});
+
+test("unsupported climate features suppress actions and dispatch no service", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const calls = [];
+  const unsupported = climate(five[0], 70, 42, 71);
+  delete unsupported.attributes.supported_features;
+  delete unsupported.attributes.hvac_modes;
+  card.setConfig({ zones: [five[0]] });
+  card.hass = { states: { [five[0]]: unsupported }, callService: async (...args) => calls.push(args) };
+  assert.equal(await card._adjustTemperature(five[0], 1), false);
+  assert.equal(await card._setZoneEnabled(five[0], false, "heat"), false);
+  assert.equal(calls.length, 0);
+  assert.match(card.shadowRoot.innerHTML, /class="zone-action adjust[^"]*"[^>]*disabled/);
+});
+
+test("failed native climate calls can be retried without optimistic state changes", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  let attempts = 0;
+  let fail = true;
+  card.setConfig({ zones: [five[0]] });
+  card.hass = { states: { [five[0]]: climate(five[0], 70, 42, 71) },
+    callService: async () => { attempts += 1; if (fail) throw new Error("temporary"); } };
+  assert.equal(await card._adjustTemperature(five[0], 1), false);
+  assert.match(card.shadowRoot.innerHTML, /Command failed/);
+  fail = false;
+  assert.equal(await card._adjustTemperature(five[0], 1), true);
+  assert.equal(attempts, 2);
+  assert.match(card.shadowRoot.innerHTML, /Awaiting thermostat update/);
   assert.match(card.shadowRoot.innerHTML, /71°F/);
 });
