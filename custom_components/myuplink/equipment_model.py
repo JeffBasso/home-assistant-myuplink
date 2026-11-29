@@ -11,7 +11,8 @@ from .api import Device, Parameter, System, Zone
 # Presence in the current coordinator data is required before a capability is exposed.
 PARAMETER_CAPABILITIES: dict[int, str] = {
     960130: "operating_mode",
-    960422: "unit_capacity",\n    960433: "central_blower_speed",
+    960422: "unit_capacity",
+    960433: "central_blower_speed",
     960430: "leaving_air_temperature",
     960442: "loop_flow",
     960445: "loop_entering_temperature",
