@@ -31,9 +31,28 @@ try {
       await page.getByRole("heading", { name: "Synthetic Equipment" }).waitFor({ timeout: 25000 });
       await page.getByRole("heading", { name: "Equipment diagnostics" }).waitFor();
       await page.getByRole("heading", { name: "Simulated water heater" }).waitFor();
-      assert.equal(await page.locator("climatemaster-hvac-card .zone").count(), 1);
+      const hvac = page.locator("climatemaster-hvac-card").first();
+      assert.equal(await hvac.locator(".zone").count(), 1);
+      assert.match(await page.locator("climatemaster-hvac-card").last().locator(".status").innerText(), /stale or unavailable/i);
+      const editors = await page.evaluate(async () => {
+        const element = document.querySelector("home-assistant");
+        const results = [];
+        for (const type of ["climatemaster-hvac-card", "climatemaster-diagnostics-card", "climatemaster-dhw-card"]) {
+          const entry = window.customCards.find((card) => card.type === type);
+          const editor = customElements.get(type).getConfigElement();
+          editor.setConfig({});
+          editor.hass = element.hass;
+          results.push(Boolean(entry && editor.querySelector("ha-form")?.schema.length));
+        }
+        return results;
+      });
+      assert.deepEqual(editors, [true, true, true]);
       await page.screenshot({ path: `${output}/${layout}.png`, fullPage: true });
       assert.equal(new URL(page.url()).pathname, "/lovelace/staging");
+      if (layout === "mobile") {
+        await hvac.locator(".mode-select").selectOption("heat");
+        await hvac.getByText("Awaiting thermostat update").waitFor({ timeout: 5000 });
+      }
     } catch (error) {
       console.error(JSON.stringify({ layout, path: new URL(page.url()).pathname, errors,
         body: (await page.locator("body").innerText()).slice(0, 300) }));

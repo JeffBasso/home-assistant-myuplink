@@ -172,7 +172,8 @@ class ClimateMasterHvacCard extends HTMLElement {
       const climateState = this._state(entityId);
       const climateFresh = Boolean(climateState && this._fresh(climateState) &&
         !["unknown", "unavailable"].includes(climateState.state));
-      const sourceFresh = entityId ? climateFresh : modelFresh && zone.available;
+      const sourceFresh = (standalone || (modelFresh && zone.available)) &&
+        (entityId ? climateFresh : !standalone);
       const stale = Boolean((model || entityId) && !sourceFresh);
       const attrs = climateFresh ? climateState.attributes || {} : {};
       const name = zone.name || attrs.friendly_name || entityId || zone.key || "Zone";

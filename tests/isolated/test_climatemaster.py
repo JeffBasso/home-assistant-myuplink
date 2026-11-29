@@ -131,9 +131,11 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         assert hass.states.get(model_id).attributes["zone_entities"] == [native_climate]
 
         if with_frontend and os.environ.get("PLAYWRIGHT_MODULE"):
+            write.reset_mock()
             await capture_authenticated_dashboard(
                 hass, hass_client, hass_access_token, hass_ws_client, model_id
             )
+            write.assert_awaited_once_with("synthetic-device", "1", "mode", "heat")
 
         hass.states.async_set("climate.reference_thermostat", "heat")
         flow = hass.config_entries.options
@@ -236,6 +238,7 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
         "current_temperature": 48, "target_temperature": 51,
         "temperature_unit": "°C", "current_operation": "eco",
     })
+    hass.states.async_set("climate.synthetic_offline", "unavailable")
     client = await hass_ws_client(hass)
     await client.send_json({
         "id": 1, "type": "lovelace/config/save",
@@ -243,6 +246,7 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
             {"type": "custom:climatemaster-hvac-card", "equipment_entity": model_id},
             {"type": "custom:climatemaster-diagnostics-card", "equipment_entity": model_id},
             {"type": "custom:climatemaster-dhw-card", "entities": ["water_heater.synthetic"]},
+            {"type": "custom:climatemaster-hvac-card", "name": "Offline thermostat", "zones": ["climate.synthetic_offline"]},
         ]}]},
     })
     assert (await client.receive_json())["success"]
