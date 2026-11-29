@@ -14,7 +14,7 @@ ha-icon{display:inline-flex;align-items:center;justify-content:center;width:20px
 <script type="module" src="../custom_components/myuplink/frontend/climatemaster_hvac_card.js"></script>
 </head><body><main><p class="demo-label">Synthetic demonstration · no live equipment data</p>
 <climatemaster-hvac-card id="card"></climatemaster-hvac-card></main>
-<script>
+<script type="module">
 const card=document.querySelector("#card");
 const stamp=new Date().toISOString();
 const zones=Array.from({length:5},(_,i)=>({key:`synthetic-igtate:${i+1}`,zone_id:String(i+1),

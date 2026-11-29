@@ -13,9 +13,9 @@ try {
   })) {
     const page = await browser.newPage({ viewport });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", (error) => { errors.push(error.message); console.error(error); });
     await page.goto("http://127.0.0.1:8765/demo/climatemaster_hvac.html");
-    await page.getByRole("heading", { name: "Downstairs HVAC" }).waitFor();
+    await page.getByRole("heading", { name: "Downstairs HVAC" }).waitFor({ timeout: 10000 });
     assert.equal(await page.locator("climatemaster-hvac-card .zone").count(), 5);
     await page.screenshot({ path: `artifacts/climatemaster-${name}.png`, fullPage: true });
     const zone = page.locator("climatemaster-hvac-card .zone").first();
