@@ -149,7 +149,7 @@ test("registers shared diagnostics and domestic hot water card picker components
   assert.ok(customCards.some((item) => item.type === "climatemaster-dhw-card"));
 });
 
-test("diagnostics card labels native measurements and withholds stale values", () => {
+test("diagnostics card shows native provenance and only enables configured history links", () => {
   const { Card: HvacCard } = loadCard();
   const definitions = new Map();
   const customCards = [];
@@ -169,14 +169,30 @@ test("diagnostics card labels native measurements and withholds stale values", (
   card.hass = { states: { "sensor.synthetic_model": {
     state: "online", last_reported: fresh,
     attributes: { measurements: {
-      "960422": { value: 42, unit: "%", native: true, fresh: true },
+      "960422": { value: 42, unit: "%", native: true, fresh: true,
+        source_device_id: "synthetic-device", measured_at: "2026-11-29T12:00:00Z" },
       "960445": { value: 18.5, unit: "°F", native: true, fresh: false },
     }},
   }}};
   assert.match(card.shadowRoot.innerHTML, /Native unit capacity/);
   assert.match(card.shadowRoot.innerHTML, /42 %/);
+  assert.match(card.shadowRoot.innerHTML, /Device synthetic-device · Measured 2026-11-29T12:00:00Z/);
+  assert.match(card.shadowRoot.innerHTML, /class="metric " data-id="960422"[^>]*disabled/);
   assert.match(card.shadowRoot.innerHTML, /Entering water temperature/);
   assert.match(card.shadowRoot.innerHTML, /Stale \/ unavailable/);
+});
+
+test("diagnostics history tiles are enabled only for configured native sensors", () => {
+  const { Diagnostics } = loadCard();
+  const card = new Diagnostics();
+  card.setConfig({ equipment_entity: "sensor.equipment", history_entities: ["sensor.capacity"] });
+  const state = modelState([], { "960422": { value: 42, unit: "%", native: true, fresh: true } });
+  card.hass = { states: {
+    "sensor.equipment": state,
+    "sensor.capacity": { attributes: { parameter_id: 960422 } },
+  }};
+  assert.equal(card._historyEntityForParameter("960422"), "sensor.capacity");
+  assert.match(card.shadowRoot.innerHTML, /class="metric " data-id="960422"[^>]*aria-label="Native unit capacity: 42"(?![^>]*disabled)/);
 });
 
 test("domestic hot water card renders native states responsively and remains read-only", () => {
@@ -201,6 +217,28 @@ test("domestic hot water card renders native states responsively and remains rea
   assert.match(card.shadowRoot.innerHTML, /118°F/);
   assert.match(card.shadowRoot.innerHTML, /125°F/);
   assert.match(card.shadowRoot.innerHTML, /Read only/);
+});
+
+test("DHW card treats future-dated telemetry as stale", () => {
+  const definitions = new Map();
+  class Element { attachShadow() { this.shadowRoot = { innerHTML: "", querySelectorAll: () => [] }; return this.shadowRoot; } }
+  const context = vm.createContext({
+    HTMLElement: Element,
+    customElements: { get: (name) => definitions.get(name), define: (name, klass) => definitions.set(name, klass) },
+    window: { customCards: [] }, Date, Number, String, Math,
+    document: { createElement: (tag) => ({ tagName: tag }) },
+  });
+  vm.runInContext(source, context);
+  const Card = definitions.get("climatemaster-dhw-card");
+  const card = new Card();
+  card.setConfig({ entities: ["water_heater.future"] });
+  const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  card.hass = { states: { "water_heater.future": {
+    state: "heat", last_reported: future,
+    attributes: { current_temperature: 50, target_temperature: 55, current_operation: "heating" },
+  }}};
+  assert.match(card.shadowRoot.innerHTML, /Stale \/ unavailable/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /50°/);
 });
 
 

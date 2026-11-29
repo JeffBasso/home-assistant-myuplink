@@ -106,7 +106,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         assert bool(hass.data.get("myuplink_climatemaster_card_registered")) is with_frontend
         if with_frontend:
             client = await hass_client(hass)
-            asset = await client.get("/myuplink/climatemaster-hvac-card-1.8.6-beta.4.js")
+            asset = await client.get("/myuplink/climatemaster-hvac-card-1.8.6-beta.5.js")
             assert asset.status == 200
             assert "climatemaster-hvac-card" in await asset.text()
         registry = er.async_get(hass)

@@ -386,6 +386,10 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
   setConfig(config) { this._config = config || {}; this._render(); }
   set hass(hass) { this._hass = hass; this._render(); }
   getCardSize() { return 6; }
+  _historyEntityForParameter(parameterId) {
+    return (this._config?.history_entities || []).find((id) =>
+      this._hass.states[id]?.attributes?.parameter_id === Number(parameterId));
+  }
   _render() {
     if (!this._config || !this._hass) return;
     const state = this._hass.states[this._config.equipment_entity];
@@ -398,9 +402,14 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
       const rows = ids.filter((id) => measurements[id]).map((id) => {
         const metric = measurements[id];
         const current = fresh && metric.fresh && metric.value != null && metric.value !== "";
-        return `<button class="metric ${current ? "" : "muted"}" data-id="${id}" aria-label="${DIAGNOSTIC_NAMES[id]}: ${current ? this._escape(metric.value) : "stale or unavailable"}">
+        const historyEntity = this._historyEntityForParameter(id);
+        const provenance = [
+          metric.source_device_id && `Device ${metric.source_device_id}`,
+          metric.measured_at && `Measured ${metric.measured_at}`,
+        ].filter(Boolean).join(" · ");
+        return `<button class="metric ${current ? "" : "muted"}" data-id="${id}" aria-label="${DIAGNOSTIC_NAMES[id]}: ${current ? this._escape(metric.value) : "stale or unavailable"}" ${historyEntity ? "" : "disabled"}>
           <span>${DIAGNOSTIC_NAMES[id]}</span><b>${current ? this._escape(metric.value) : "—"} ${this._escape(metric.unit || "")}</b>
-          <small>${metric.native ? "Native measurement" : "Unavailable"} · ${current ? "Current" : "Stale / unavailable"}</small></button>`;
+          <small>${metric.native ? "Native measurement" : "Unavailable"} · ${current ? "Current" : "Stale / unavailable"}${provenance ? ` · ${this._escape(provenance)}` : ""}</small></button>`;
       }).join("");
       return `<section><h2>${group}</h2>${rows
         ? `<div class="metrics">${rows}</div>`
@@ -416,9 +425,8 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
       <section><h2>Calculated loop differential</h2><div>${calculated}</div></section>
       <footer>Select a metric to open Home Assistant history when its native entity is configured.</footer>
       </ha-card>`;
-    this.shadowRoot.querySelectorAll(".metric").forEach((button) => button.addEventListener("click", () => {
-      const entities = this._config.history_entities || [];
-      const entity = entities.find((id) => this._hass.states[id]?.attributes?.parameter_id === Number(button.dataset.id));
+    this.shadowRoot.querySelectorAll(".metric:not(:disabled)").forEach((button) => button.addEventListener("click", () => {
+      const entity = this._historyEntityForParameter(button.dataset.id);
       if (entity) this.dispatchEvent(new CustomEvent("hass-more-info", {
         bubbles: true, composed: true, detail: { entityId: entity },
       }));
@@ -429,6 +437,7 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
   static get styles() { return `:host{display:block}ha-card{display:block;box-sizing:border-box;max-width:100%;padding:14px}header{display:flex;justify-content:space-between;align-items:center}
     h1{font-size:20px;margin:0}h2{font-size:14px;margin:14px 0 6px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     .metric{font:inherit;text-align:left;color:inherit;border:1px solid var(--divider-color,#344653);border-radius:8px;padding:8px;background:var(--secondary-background-color,transparent)}
+    .metric:not(:disabled){cursor:pointer}.metric:disabled{cursor:default;opacity:.75}
     .metric span,.metric small{display:block}.metric b{display:block;margin-top:4px}.metric small{font-size:10px;color:var(--secondary-text-color);margin-top:4px}
     .muted{opacity:.65}.empty{font-size:12px;color:var(--secondary-text-color);margin:4px 0}
     footer{font-size:10px;color:var(--secondary-text-color);margin-top:10px}
@@ -469,7 +478,8 @@ class ClimateMasterDhwCard extends HTMLElement {
     const tiles = (this._config.entities || []).map((id) => {
       const s = this._hass.states[id]; const a = s?.attributes || {};
       const stamp = Date.parse(s?.last_reported || s?.last_updated || "");
-      const current = s && Number.isFinite(stamp) && Date.now() - stamp <= MAX_STALE_MS &&
+      const age = Date.now() - stamp;
+      const current = s && Number.isFinite(stamp) && age >= -60000 && age <= MAX_STALE_MS &&
         !["unknown", "unavailable"].includes(s.state);
       const unit = a.temperature_unit || "°";
       return `<article class="${current ? "" : "muted"}"><h2>${this._escape(a.friendly_name || id)}</h2>
