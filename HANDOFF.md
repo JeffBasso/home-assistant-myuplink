@@ -48,7 +48,7 @@ These checks cover tests and synthetic rendering only. There is no isolated Home
 1. A backend Heat/Cool coordinator now handles explicitly grouped native Smart Home Zone climate entities. Regression checks are pending at this checkpoint. External climate bindings still require verified write ownership and an integration path. Group commands wait for subsequent coordinator telemetry after API acceptance. Physical writes require separate approval.
 2. Verify both physical equipment identities and zone memberships from native coordinator responses or owner-confirmed records. Do not infer the upstairs group or enable its Smart Home Zones before firmware upgrade.
 3. Test the Options Flow, device registry relationships, climate card picker, per-zone services, cancellation/unload and entity availability in an isolated Home Assistant instance.
-4. Verify native DHW controls/propagation and source behavior. Keep application DHW card read-only until control ownership is established.
+4. Existing native water heater entities now tolerate missing points and advertise actions only for writable points with ranges or option metadata. Simulated regressions cover native mappings. Verify ClimateMaster DHW ownership, propagation and heat-source semantics before exposing application card actions.
 5. Complete missing compressor, energy and fault diagnostic mappings; do not label derived values as native or present COP without reliable thermal/electrical inputs.
 6. Demonstrate Template Climate entity ID and recorder continuity before migration; preserve current entities meanwhile.
 7. Implement dashboard placement only through supported Lovelace APIs. The native picker/editor works; no placement wizard exists.
