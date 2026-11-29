@@ -79,6 +79,7 @@ test("discovers all zones and native telemetry from the Equipment Model", () => 
   for (let i = 1; i <= 5; i++) assert.ok(html.includes(`Zone ${i}`));
   assert.match(html, /42%/);
   assert.match(html, /800 rpm/);
+  assert.match(html, /class="fan-spin"/);
   assert.match(html, /68°F/);
   assert.match(html, /Heating/);
   assert.match(html, /Downstairs HVAC/);
@@ -101,6 +102,7 @@ test("uses cached zone readings when no climate entity is bound and does not inf
   assert.match(html, /41%/);
   assert.match(html, /71°F/);
   assert.match(html, /Activity unavailable/);
+  assert.doesNotMatch(html, /class="fan-spin"/);
   assert.doesNotMatch(html, /class="zone heat"/);
 });
 
