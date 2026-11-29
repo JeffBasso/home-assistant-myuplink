@@ -21,7 +21,7 @@ function loadCard() {
     document: { createElement: (tag) => ({ tagName: tag }) },
   });
   vm.runInContext(source, context, { filename: "climatemaster_hvac_card.js" });
-  return { Card: definitions.get("climatemaster-hvac-card"), customCards };
+  return { Card: definitions.get("climatemaster-hvac-card"), Diagnostics: definitions.get("climatemaster-diagnostics-card"), customCards };
 }
 const five = ["climate.synthetic_zone_1", "climate.synthetic_zone_2", "climate.synthetic_zone_3",
   "climate.synthetic_zone_4", "climate.synthetic_zone_5"];
@@ -328,4 +328,19 @@ test("standalone thermostat offers native mode selection without equipment telem
   card._pending.get(five[0]).issuedAt -= 13 * 60 * 1000;
   card.hass = card._hass;
   assert.match(card.shadowRoot.innerHTML, /Confirmation timed out/);
+});
+
+test("diagnostics renders calculated loop difference separately from native points", () => {
+  const { Diagnostics } = loadCard();
+  const card = new Diagnostics();
+  card.setConfig({ equipment_entity: "sensor.equipment" });
+  const state = modelState([], { "960445": { value: 19, unit: "°C", native: true, fresh: true } });
+  state.attributes.loop_temperature_difference = {
+    value: 4, unit: "°C", measurement_kind: "calculated", freshness: "fresh",
+  };
+  card.hass = { states: { "sensor.equipment": state } };
+  assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div>4 °C/);
+  state.state = "unavailable";
+  card.hass = { states: { "sensor.equipment": state } };
+  assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div>Unavailable/);
 });

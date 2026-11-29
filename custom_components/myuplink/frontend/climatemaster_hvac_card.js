@@ -328,23 +328,30 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
     if (!this._config || !this._hass) return;
     const state = this._hass.states[this._config.equipment_entity];
     const attrs = state?.attributes || {};
-    const fresh = Boolean(state && Date.now() - Date.parse(state.last_reported || state.last_updated) <= MAX_STALE_MS);
+    const age = Date.now() - Date.parse(state?.last_reported || state?.last_updated || "");
+    const fresh = Boolean(state && !["unknown", "unavailable"].includes(state.state) &&
+      Number.isFinite(age) && age >= -60000 && age <= MAX_STALE_MS);
     const measurements = attrs.measurements || {};
     const groups = Object.entries(DIAGNOSTIC_GROUPS).map(([group, ids]) => {
       const rows = ids.filter((id) => measurements[id]).map((id) => {
         const metric = measurements[id];
-        const current = fresh && metric.fresh;
-        return `<button class="metric ${current ? "" : "muted"}" data-id="${id}" aria-label="${DIAGNOSTIC_NAMES[id]}: ${current ? metric.value : "stale or unavailable"}">
-          <span>${DIAGNOSTIC_NAMES[id]}</span><b>${current ? (metric.value ?? "—") : "—"} ${this._escape(metric.unit || "")}</b>
+        const current = fresh && metric.fresh && metric.value != null && metric.value !== "";
+        return `<button class="metric ${current ? "" : "muted"}" data-id="${id}" aria-label="${DIAGNOSTIC_NAMES[id]}: ${current ? this._escape(metric.value) : "stale or unavailable"}">
+          <span>${DIAGNOSTIC_NAMES[id]}</span><b>${current ? this._escape(metric.value) : "—"} ${this._escape(metric.unit || "")}</b>
           <small>${metric.native ? "Native measurement" : "Unavailable"} · ${current ? "Current" : "Stale / unavailable"}</small></button>`;
       }).join("");
       return `<section><h2>${group}</h2>${rows
         ? `<div class="metrics">${rows}</div>`
         : '<p class="empty">No cached native data available.</p>'}</section>`;
     }).join("");
+    const loop = attrs.loop_temperature_difference;
+    const calculated = fresh && loop?.measurement_kind === "calculated" &&
+      loop.freshness === "fresh" && Number.isFinite(loop.value)
+      ? `${this._escape(loop.value)} ${this._escape(loop.unit)}` : "Unavailable";
     this.shadowRoot.innerHTML = `<style>${ClimateMasterDiagnosticsCard.styles}</style><ha-card>
       <header><h1>Equipment diagnostics</h1><span>${fresh ? this._escape(state.state) : "Stale / unavailable"}</span></header>
-      ${groups || '<p>No cached diagnostic measurements are available.</p>'}
+      ${groups}
+      <section><h2>Calculated loop differential</h2><div>${calculated}</div></section>
       <footer>Select a metric to open Home Assistant history when its native entity is configured.</footer>
       </ha-card>`;
     this.shadowRoot.querySelectorAll(".metric").forEach((button) => button.addEventListener("click", () => {
@@ -400,8 +407,8 @@ class ClimateMasterDhwCard extends HTMLElement {
         !["unknown", "unavailable"].includes(s.state);
       const unit = a.temperature_unit || "°";
       return `<article class="${current ? "" : "muted"}"><h2>${this._escape(a.friendly_name || id)}</h2>
-        <div class="values"><span><small>Water</small><b>${current && a.current_temperature != null ? a.current_temperature + unit : "—"}</b></span>
-        <span><small>Target</small><b>${current && a.target_temperature != null ? a.target_temperature + unit : "—"}</b></span>
+        <div class="values"><span><small>Water</small><b>${current && a.current_temperature != null ? this._escape(a.current_temperature + unit) : "—"}</b></span>
+        <span><small>Target</small><b>${current && a.target_temperature != null ? this._escape(a.target_temperature + unit) : "—"}</b></span>
         <span><small>Operation</small><b>${current ? this._escape(a.current_operation || s.state) : "Unavailable"}</b></span></div>
         <small>${current ? "Native water heater entity" : "Stale / unavailable"}</small></article>`;
     }).join("");

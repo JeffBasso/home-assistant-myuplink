@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from math import isfinite
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE
+from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
@@ -33,6 +34,38 @@ POINT_NAMES: dict[int, str] = {
     800458: "DHW lower water temperature",
     160142: "DHW heating activity",
 }
+
+
+_LOOP_TEMPERATURE_POINTS = (960445, 960446)
+
+
+def loop_temperature_difference(model: EquipmentModel | None) -> dict[str, Any] | None:
+    """Calculate the loop differential only from usable native temperature points."""
+    if model is None:
+        return None
+    entering, leaving = (model.parameter_sources.get(point) for point in _LOOP_TEMPERATURE_POINTS)
+    if entering is None or leaving is None:
+        return None
+    in_device, in_point = entering
+    out_device, out_point = leaving
+    values = (in_point.value, out_point.value)
+    if (
+        not in_device.parameters_fresh or not out_device.parameters_fresh
+        or in_point.unit != out_point.unit
+        or in_point.unit not in (UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT)
+        or not all(isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) for value in values)
+    ):
+        return None
+    return {
+        "value": round(values[0] - values[1], 3),
+        "unit": in_point.unit,
+        "measurement_kind": "calculated",
+        "formula": "entering_water_temperature - leaving_water_temperature",
+        "source_parameter_ids": list(_LOOP_TEMPERATURE_POINTS),
+        "source_device_ids": [in_device.id, out_device.id],
+        "source_timestamps": [in_point.timestamp, out_point.timestamp],
+        "freshness": "fresh",
+    }
 
 
 async def async_setup_equipment_entities(
@@ -199,6 +232,7 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
             "capabilities": sorted(model.capabilities),
             "firmware_versions": model.firmware_versions,
             "measurements": measurements,
+            "loop_temperature_difference": loop_temperature_difference(model),
             "freshness": {
                 "telemetry": "fresh" if model.available_device_ids else "unavailable",
                 "firmware": "fresh" if model.firmware_versions else "not_current",
@@ -291,37 +325,19 @@ class EquipmentLoopDeltaSensor(_EquipmentCoordinatorEntity, SensorEntity):
         self._attr_unique_id = f"{DOMAIN}_equipment_{equipment_id}_loop_delta"
 
     @property
-    def _values(self) -> tuple[float, float, str] | None:
-        if self._model is None:
-            return None
-        entering = self._model.parameter_sources.get(960445)
-        leaving = self._model.parameter_sources.get(960446)
-        if entering is None or leaving is None:
-            return None
-        in_device, in_param = entering
-        out_device, out_param = leaving
-        if not in_device.parameters_fresh or not out_device.parameters_fresh:
-            return None
-        if in_param.value is None or out_param.value is None or in_param.unit != out_param.unit:
-            return None
-        return float(in_param.value), float(out_param.value), str(in_param.unit or "")
-
-    @property
     def native_value(self) -> float | None:
-        values = self._values
-        return round(values[0] - values[1], 3) if values else None
+        sample = loop_temperature_difference(self._model)
+        return sample["value"] if sample else None
 
     @property
     def native_unit_of_measurement(self) -> str | None:
-        values = self._values
-        return values[2] if values else None
+        sample = loop_temperature_difference(self._model)
+        return sample["unit"] if sample else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        values = self._values
-        return {
+        return loop_temperature_difference(self._model) or {
             "measurement_kind": "calculated",
-            "formula": "entering_water_temperature - leaving_water_temperature",
-            "source_parameter_ids": [960445, 960446],
-            "freshness": "fresh" if values else "unavailable",
+            "source_parameter_ids": list(_LOOP_TEMPERATURE_POINTS),
+            "freshness": "unavailable",
         }

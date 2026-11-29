@@ -77,6 +77,10 @@ Writes are serialized by equipment on the native climate service path. The exist
 
 The card offers a native mode selector for fresh, available thermostats. Standalone selection works without an Equipment Model. The model can link integration-owned climates through exact registry identity, while explicit external bindings take precedence. Missing acknowledgment is surfaced on a later HA update and can be retried. Native fan and humidity writes still require source capability evidence.
 
+## Diagnostics checkpoint
+
+The calculated loop differential shares one implementation between the native sensor and diagnostics card. It requires finite values from fresh native points with matching known temperature units and retains source IDs and timestamps. Unsupported compressor, energy and fault telemetry remain unavailable pending verified mappings.
+
 ## Next executable task
 
 The first isolated Core run exposed a missing frontend-initialization guard. The integration now orders itself after the frontend when configured and skips card registration in headless Core. Review the next remote Actions job for isolated Core setup, a native climate service, the equipment Options Flow and unload. The fixture supplies synthetic data and replaces OAuth and myUplink writes. Continue with native DHW capability coverage. Keep group synchronization and physical commands gated until mocked coordination and owner approval are complete.
