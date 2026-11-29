@@ -148,6 +148,15 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
                 "name": zone.name,
                 "climate_entity_id": zone.climate_entity_id,
                 "available": zone.available,
+                "mode": zone.mode,
+                "temperature": zone.temperature,
+                "humidity": zone.humidity,
+                "setpoint": zone.setpoint,
+                "heating_setpoint": zone.heating_setpoint,
+                "cooling_setpoint": zone.cooling_setpoint,
+                "temperature_unit": zone.temperature_unit,
+                "activity": None,
+                "activity_source": None,
                 "capabilities": sorted(zone.capabilities),
             }
             for zone in model.zones
