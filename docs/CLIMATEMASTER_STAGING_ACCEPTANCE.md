@@ -29,3 +29,9 @@ The CI instance is disposable Home Assistant Core with a temporary configuration
 ## Deferred production-equivalent migration acceptance
 
 The synthetic SQLite Recorder and registry continuity test, options reload, dashboard preservation and rollback are sufficient for the current remote development phase. Production-equivalent migration and previous integration file restoration remain deferred acceptance requirements, not blockers to continued implementation or beta.5 review. When owner-authorized staging data becomes available, execute the procedure above and preserve existing Template Climate entities until continuity is demonstrated.
+
+## Authenticated visual review gate
+
+The permanent page and responsive-layout acceptance rules are in [HVAC UI Specification](design/HVAC_UI_SPECIFICATION.md). The GitHub Actions browser harness must capture the authenticated Home Assistant HVAC, Diagnostics and Domestic Hot Water pages at desktop, tablet and phone sizes using synthetic state and mocked commands. Its HVAC view must cover heat, cool, idle, off and unavailable zones. Supply the artifact to the owner for visual acceptance before finalizing the release candidate. These screenshots are synthetic frontend evidence, not physical equipment acceptance.
+
+The exact approved PNG design originals are expected in design/references. Their bytes could not be imported from local Windows attachment paths in the current GitHub-only environment; track this as an asset handoff, not as completed archive evidence.

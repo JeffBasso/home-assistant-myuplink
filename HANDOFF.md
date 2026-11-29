@@ -58,3 +58,11 @@ The earlier daily-review runs `46300991692`, `46300991690`, `46300991682` and `4
 No production changes exist to roll back. For later approved staging, preserve the complete existing integration directory and options, perform a narrow file-level restore on failure, validate configuration, and restart only with the separate approval. Do not remove Template Climate entities before continuity acceptance.
 
 Next action: owner reviews draft PR #1 and deferred acceptance requirements. Keep the beta.5 candidate and PR unmerged while local branch ownership, HACS metadata and live acceptance are resolved.
+
+## 2026-11-29 approved HVAC design restoration checkpoint
+
+The new source of truth is [docs/design/HVAC_UI_SPECIFICATION.md](docs/design/HVAC_UI_SPECIFICATION.md), covering the desktop/phone responsive HVAC card and matching Diagnostics/DHW page language. The remote implementation restores compact horizontal desktop zone rows, a dedicated portrait row layout with stacked temperature/RH and separate target controls, equipment mode/selection, operating-state rings and animation, native capability gating, and matching dark panels for diagnostics and read-only DHW. Backend safety and command flow stay unchanged.
+
+The exact source SHA and authenticated screenshot matrix for this work will be added after GitHub Actions completes. Required evidence: desktop, tablet and phone screenshots of all three authenticated HA views; five HVAC states on one synthetic equipment view; picker/editor and one mocked action. No physical validation is represented. Owner visual acceptance is required before finalizing the next release candidate.
+
+The two supplied original PNGs were not readable from the local Windows paths in this GitHub-only session because the local/browser runtime was unavailable. docs/design/references/README.md records the asset handoff. Import the unchanged originals before claiming that the design reference archive is complete.

@@ -11,7 +11,7 @@ await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 
 try {
-  for (const [layout, width, height] of [["desktop", 1440, 1050], ["mobile", 390, 844]]) {
+  for (const [layout, width, height] of [["desktop", 1720, 1050], ["tablet", 1024, 1180], ["phone", 390, 844]]) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url());
@@ -35,13 +35,32 @@ try {
       }
     }));
     try {
-      await page.goto(origin + "/climatemaster-staging/staging");
-      await page.getByRole("heading", { name: "Synthetic Equipment" }).waitFor({ timeout: 25000 });
-      await page.getByRole("heading", { name: "Equipment diagnostics" }).waitFor();
-      await page.getByRole("heading", { name: "Simulated water heater" }).waitFor();
+      const dashboard = origin + "/climatemaster-staging/";
+      await page.goto(dashboard + "hvac");
       const hvac = page.locator("climatemaster-hvac-card").first();
-      assert.equal(await hvac.locator(".zone").count(), 1);
-      assert.match(await page.locator("climatemaster-hvac-card").last().locator(".status").innerText(), /stale or unavailable/i);
+      await page.getByRole("heading", { name: "Synthetic Equipment" }).waitFor({ timeout: 25000 });
+      assert.equal(await hvac.locator(".zone").count(), 5);
+      for (const state of ["heat", "cool", "idle", "off", "unavailable"]) {
+        assert.equal(await hvac.locator(`.zone.${state}`).count(), 1, `Missing ${state} state`);
+      }
+      if (layout === "phone") {
+        const fit = await page.evaluate(() => ({
+          width: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          lastZoneBottom: document.querySelector("climatemaster-hvac-card .zone:last-child")?.getBoundingClientRect().bottom,
+        }));
+        assert.ok(fit.documentWidth <= fit.width, `Horizontal overflow: ${JSON.stringify(fit)}`);
+        assert.ok(fit.lastZoneBottom <= height, `Five zones do not fit in the phone viewport: ${JSON.stringify(fit)}`);
+      }
+      for (const [view, heading, filename] of [
+        ["hvac", "Synthetic Equipment", "hvac"],
+        ["diagnostics", "Equipment diagnostics", "diagnostics"],
+        ["dhw", "Domestic hot water", "dhw"],
+      ]) {
+        await page.goto(dashboard + view);
+        await page.getByRole("heading", { name: heading }).waitFor({ timeout: 25000 });
+        await page.screenshot({ path: `${output}/${filename}-${layout}.png`, fullPage: true });
+      }
       const editors = await page.evaluate(async () => {
         const element = document.querySelector("home-assistant");
         const results = [];
@@ -55,10 +74,10 @@ try {
         return results;
       });
       assert.deepEqual(editors, [true, true, true]);
-      await page.screenshot({ path: `${output}/${layout}.png`, fullPage: true });
-      assert.equal(new URL(page.url()).pathname, "/climatemaster-staging/staging");
+      
+      assert.equal(new URL(page.url()).pathname, "/climatemaster-staging/dhw");
       if (layout === "desktop") {
-        await page.goto(origin + "/climatemaster-staging/staging?edit=1");
+        await page.goto(origin + "/climatemaster-staging/hvac?edit=1");
         await page.getByRole("button", { name: "Add card", exact: true }).click({ timeout: 10000 });
         await page.locator('hui-dialog-create-card ha-tab-group-tab[panel="card"]').click();
         const picker = page.locator("hui-card-picker");
@@ -74,10 +93,13 @@ try {
         await page.locator("climatemaster-hvac-card-editor ha-form").waitFor({ timeout: 10000 });
         await page.screenshot({ path: `${output}/native-card-editor.png`, fullPage: true });
       }
-      if (layout === "mobile") {
-        await hvac.locator(".mode-select").selectOption("heat");
-        await hvac.getByText(/Awaiting (equipment telemetry|thermostat update)/).waitFor({ timeout: 5000 });
+      if (layout === "phone") {
+        await page.goto(dashboard + "hvac");
+        const phoneHvac = page.locator("climatemaster-hvac-card").first();
+        await phoneHvac.locator('.equipment-mode[data-mode="heat"]').click();
+        await phoneHvac.getByText(/Awaiting (equipment telemetry|thermostat update)/).waitFor({ timeout: 5000 });
       }
+      assert.deepEqual(errors, [], `Authenticated frontend errors: ${errors.join(", ")}`);
     } catch (error) {
       console.error(JSON.stringify({ layout, path: new URL(page.url()).pathname, errors,
         body: (await page.locator("body").innerText()).slice(0, 300) }));

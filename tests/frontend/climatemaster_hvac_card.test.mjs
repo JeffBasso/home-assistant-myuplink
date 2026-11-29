@@ -117,7 +117,7 @@ test("marks stale climate data and suppresses readings and animation", () => {
   card.hass = { states: { [five[0]]: climate(five[0], 71, 44, 72, "heating", "2020-01-01T00:00:00.000Z") } };
   const html = card.shadowRoot.innerHTML;
   assert.match(html, /Stale or unavailable/);
-  assert.match(html, /class="zone muted"/);
+  assert.match(html, /class="zone unavailable muted"/);
   assert.doesNotMatch(html, /class="zone heat"/);
   assert.match(html, /<b>—<\/b>/);
 });
@@ -142,6 +142,63 @@ test("does not show active heating for an Off climate zone", () => {
   assert.doesNotMatch(html, /class="zone heat"/);
 });
 
+
+test("restores the approved responsive layout and common dark application theme", () => {
+  const { Card } = loadCard();
+  const styles = Card.styles;
+  for (const required of [
+    "grid-template-columns:minmax(115px,1.35fr)", ".current-stack{display:contents}",
+    "@media(max-width:700px)", "minmax(0,1fr) 50px minmax(128px,1.15fr)",
+    ".adjust{width:40px;height:40px", "cm-pulse 2s", "cm-fan-spin 2s",
+  ]) assert.ok(styles.includes(required), required);
+  assert.doesNotMatch(styles, /overflow-x:\\s*auto/);
+});
+
+test("renders explicit operating-state rings for heat, cool, idle, off, and unavailable", () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const ids = five.slice(0, 5);
+  card.setConfig({ zones: ids });
+  const states = ids.map((id, index) => {
+    const state = climate(id, 68 + index, 40 + index, 70 + index,
+      ["heating", "cooling", "idle", "off", "idle"][index]);
+    if (index === 3) state.state = "off";
+    if (index === 4) state.state = "unavailable";
+    return [id, state];
+  });
+  card.hass = { states: Object.fromEntries(states) };
+  const html = card.shadowRoot.innerHTML;
+  for (const state of ["heat", "cool", "idle", "off", "unavailable"]) {
+    assert.match(html, new RegExp(`class="zone ${state}`));
+  }
+});
+
+test("humidity target steppers follow advertised support and disable while Off", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const id = five[0];
+  const calls = [];
+  const state = climate(id, 70, 42, 71);
+  Object.assign(state.attributes, {
+    supported_features: 13, humidity: 45, min_humidity: 30, max_humidity: 65,
+    target_humidity_step: 5,
+  });
+  card.setConfig({ zones: [id] });
+  const hass = { states: { [id]: state }, callService: async (...args) => calls.push(args) };
+  card.hass = hass;
+  assert.match(card.shadowRoot.innerHTML, /data-action="humidity-up"[^>]*>\\+/);
+  assert.equal(await card._adjustHumidity(id, 1), true);
+  assert.deepEqual(calls[0].slice(0, 2), ["climate", "set_humidity"]);
+  assert.equal(calls[0][2].humidity, 50);
+  state.state = "off";
+  state.attributes.humidity = 50;
+  state.last_updated = new Date().toISOString();
+  card._pending.clear();
+  card.hass = hass;
+  assert.match(card.shadowRoot.innerHTML, /class="zone-action adjust"[^>]*data-action="humidity-up"[^>]*disabled/);
+  assert.equal(await card._adjustHumidity(id, 1), false);
+  assert.equal(calls.length, 1);
+});
 
 test("registers shared diagnostics and domestic hot water card picker components", () => {
   const { customCards } = loadCard();
@@ -398,7 +455,7 @@ test("fan and humidity use only advertised native capabilities and ranges", asyn
     target_humidity_step: 5 };
   card.hass = hass;
   assert.match(card.shadowRoot.innerHTML, /data-kind="fan_mode"/);
-  assert.match(card.shadowRoot.innerHTML, /data-kind="humidity"/);
+  assert.match(card.shadowRoot.innerHTML, /data-action="humidity-up"/);
   assert.equal(await card._setZoneEnvironment(id, "fan_mode", "unknown"), false);
   assert.equal(await card._setZoneEnvironment(id, "humidity", 46), false);
   assert.equal(await card._setZoneEnvironment(id, "humidity", 70), false);

@@ -9,3 +9,7 @@ Exact tested source SHA: [`0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f`](https://gi
 HACS validation failed because the fork lacks required topics and has Issues disabled. That setting is an owner/admin action. Production-equivalent Recorder/old-version migration, physical equipment behavior, external mode attribution, missing DHW/diagnostic metadata and actual group membership are deferred acceptance requirements; they do not block further remote development. No production HA or physical equipment was accessed, and no release was published.
 
 See [acceptance matrix](docs/CLIMATEMASTER_ACCEPTANCE_STATUS.md), [roadmap](docs/CLIMATEMASTER_ROADMAP.md) and [handoff](HANDOFF.md).
+
+## 2026-11-29 visual design review update
+
+The owner-directed design baseline is documented in [docs/design/HVAC_UI_SPECIFICATION.md](docs/design/HVAC_UI_SPECIFICATION.md). The shared HVAC card is being restored for desktop and phone; Diagnostics and DHW are being brought into the same visual system while preserving data provenance and read-only/capability boundaries. The exact authenticated screenshots and owner acceptance are pending on the new implementation checkpoint. Do not finalize the release candidate before that review. Original reference PNG import is also pending because this GitHub-only session cannot read the local attachment paths.

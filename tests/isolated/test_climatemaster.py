@@ -258,6 +258,61 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
         "current_temperature": 48, "target_temperature": 51,
         "temperature_unit": "°C", "current_operation": "eco",
     })
+    model = hass.states.get(model_id)
+    model_attrs = dict(model.attributes)
+    native_id = model_attrs["zone_entities"][0]
+    native_state = hass.states.get(native_id)
+    native_attrs = dict(native_state.attributes)
+    native_attrs.update({
+        "friendly_name": "Cooling Zone",
+        "current_temperature": 70.2, "current_humidity": 42,
+        "temperature": 71, "temperature_unit": "°F",
+        "hvac_action": "cooling", "supported_features": 13,
+        "target_temp_step": 0.5, "min_temp": 50, "max_temp": 90,
+        "hvac_modes": ["off", "heat", "cool"],
+        "fan_modes": ["auto", "low", "high"], "fan_mode": "auto",
+        "humidity": 45, "min_humidity": 30, "max_humidity": 65,
+        "target_humidity_step": 5,
+    })
+    hass.states.async_set(native_id, "cool", native_attrs)
+    demo_zones = [{
+        **model_attrs["zones"][0], "name": "Cooling Zone", "mode": "cool",
+        "available": True, "temperature": 70.2, "humidity": 42,
+        "setpoint": 71, "climate_entity_id": native_id,
+    }]
+    demo_entities = [
+        ("climate.synthetic_heating", "heat", "Heating Zone", 69.8, 44, 70, "heating"),
+        ("climate.synthetic_idle", "heat", "Idle Zone", 71.1, 41, 71, "idle"),
+        ("climate.synthetic_off", "off", "Off Zone", 68.4, 43, 68, "off"),
+        ("climate.synthetic_unavailable", "unavailable", "Unavailable Zone", None, None, None, ""),
+    ]
+    for entity_id, mode, name, temperature, humidity, target, action in demo_entities:
+        attrs = {
+            "friendly_name": name, "hvac_modes": ["off", "heat", "cool"],
+            "supported_features": 1, "temperature_unit": "°F",
+            "target_temp_step": 0.5, "min_temp": 50, "max_temp": 90,
+            "hvac_action": action,
+        }
+        if temperature is not None:
+            attrs.update({"current_temperature": temperature, "current_humidity": humidity, "temperature": target})
+        hass.states.async_set(entity_id, mode, attrs)
+        demo_zones.append({
+            "key": f"synthetic-preview:{entity_id}", "zone_id": entity_id,
+            "device_id": "synthetic-preview", "name": name, "climate_entity_id": entity_id,
+            "available": mode != "unavailable", "mode": mode, "temperature": temperature,
+            "humidity": humidity, "setpoint": target, "heating_setpoint": target,
+            "cooling_setpoint": target, "temperature_unit": "°F",
+        })
+    model_attrs["equipment_name"] = "Synthetic Equipment"
+    model_attrs["zones"] = demo_zones
+    measurements = dict(model_attrs.get("measurements", {}))
+    measurements.update({
+        "960130": {"value": "Cool", "unit": "", "native": True, "fresh": True},
+        "960422": {"value": 42, "unit": "%", "native": True, "fresh": True},
+        "960433": {"value": 800, "unit": "rpm", "native": True, "fresh": True},
+    })
+    model_attrs["measurements"] = measurements
+    hass.states.async_set(model_id, "online", model_attrs)
     hass.states.async_set("climate.synthetic_offline", "unavailable")
     client = await hass_ws_client(hass)
     await client.send_json({
@@ -267,12 +322,17 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
     assert (await client.receive_json())["success"]
     await client.send_json({
         "id": 2, "type": "lovelace/config/save", "url_path": "climatemaster-staging",
-        "config": {"views": [{"title": "Staging", "path": "staging", "type": "masonry", "cards": [
-            {"type": "custom:climatemaster-hvac-card", "equipment_entity": model_id},
-            {"type": "custom:climatemaster-diagnostics-card", "equipment_entity": model_id},
-            {"type": "custom:climatemaster-dhw-card", "entities": ["water_heater.synthetic"]},
-            {"type": "custom:climatemaster-hvac-card", "name": "Offline thermostat", "zones": ["climate.synthetic_offline"]},
-        ]}]},
+        "config": {"views": [
+            {"title": "HVAC", "path": "hvac", "type": "masonry", "cards": [
+                {"type": "custom:climatemaster-hvac-card", "equipment_entity": model_id},
+            ]},
+            {"title": "Diagnostics", "path": "diagnostics", "type": "masonry", "cards": [
+                {"type": "custom:climatemaster-diagnostics-card", "equipment_entity": model_id},
+            ]},
+            {"title": "Domestic Hot Water", "path": "dhw", "type": "masonry", "cards": [
+                {"type": "custom:climatemaster-dhw-card", "entities": ["water_heater.synthetic"]},
+            ]},
+        ]},
     })
     assert (await client.receive_json())["success"]
     http = await hass_client(hass)

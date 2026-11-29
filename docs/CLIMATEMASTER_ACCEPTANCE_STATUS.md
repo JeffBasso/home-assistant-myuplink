@@ -1,4 +1,4 @@
-# ClimateMaster 1.8.6-beta.5 acceptance status
+# ClimateMaster 1.8.6-beta.5 visual restoration acceptance
 
 Exact tested code candidate: [`0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f`](https://github.com/JeffBasso/home-assistant-myuplink/commit/0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f). GitHub Actions on Ubuntu 24.04, Python 3.14.2, Node.js 22, Home Assistant Core 2026.11.3, frontend 20261028.8 and Chromium passed 54 Python tests, 23 frontend tests, four isolated Core cases, compile/import and JS syntax checks. The authenticated same-origin Lovelace browser used simulated equipment and mocked writes. It rendered HVAC, DHW and diagnostics, checked unavailable data, opened the native card picker and HVAC visual editor, and dispatched a simulated mobile climate action. Core also checked dashboard placement and preservation, options reload, registry identity and SQLite Recorder continuity. Five pytest warnings were reported. [Exact-SHA validation and screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998895) · [Desktop, mobile and native-editor screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998895/artifacts/15332130347)
 
@@ -8,13 +8,13 @@ Exact tested code candidate: [`0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f`](https:
 
 | # | Priority | Status | Evidence / remaining acceptance |
 |---:|---|---|---|
-| 1 | Isolated application load, configuration and authenticated frontend | Passed | Four isolated Core cases and authenticated desktop/mobile experience on the exact candidate. |
+| 1 | Isolated application load, configuration and authenticated frontend | Passed for beta.5 baseline; new visual matrix pending | Prior authenticated UI baseline passed. This session extends it to desktop/tablet/phone for all three pages and five HVAC operating states; wait for exact-SHA Actions evidence. |
 | 2 | Equipment discovery, association evidence and capability inventory | Passed for remote implementation | Stable native device/zone identities, durable capability inventory and manual confirmation/correction are implemented. Automatic cross-device proposals require reliable physical relationship metadata; the API evidence reviewed does not provide it. |
 | 3 | Equipment mode synchronization and acknowledgment | Passed for supported HA-originated commands | Per-equipment serialization, no feedback writes from polled state, Off/setpoint preservation, partial/conflict status, timeout and fresh-snapshot retry are regression tested. External iGate/app initiator attribution and equipment-wide Off remain deferred pending reliable source/intent and command semantics. |
 | 4 | HVAC standalone and grouped controls | Passed for advertised native HA capabilities | Mode, per-zone Off and setpoint controls are gated by fresh native feature/range data. No myUplink fan/humidity writes are enabled without verified source metadata. |
 | 5 | Domestic hot water | Passed for current capability-gated native mapping; card remains read-only | Sparse points and bounded advertised native controls are covered. Shared target ownership and heat-pump/resistance semantics need actual equipment evidence. |
 | 6 | Diagnostics and telemetry | Passed for mapped points | Native source and measurement time are now shown; history tiles are actionable only when matched native sensors are configured. Calculated loop differential retains formula/provenance. Missing compressor, energy and fault mappings remain deferred until verified. |
-| 7 | Dashboard setup, placement and responsive use | Passed in isolated Core and authenticated synthetic frontend | Dedicated dashboard and existing-view placement preserve prior config. Native picker/editor, HVAC, DHW, diagnostics, unavailable states and desktop/mobile screenshots are recorded. |
+| 7 | Dashboard setup, placement and responsive use | Core placement passed; design acceptance pending | Dedicated/existing placement is covered. The restored design requires authenticated HVAC/Diagnostics/DHW screenshots at desktop/tablet/phone and owner visual approval before release-candidate finalization. |
 | 8 | Entity identity and Recorder continuity | Passed for the remote synthetic migration scope | SQLite history, stable IDs and device links survive options reload and synthetic rollback. Production-equivalent restart and previous-file restoration are deferred acceptance, not a development blocker. |
 | 9 | Regression consolidation and upstream compatibility | Passed for the pinned environment | 54 Python, 23 JavaScript and four Core tests pass against Home Assistant 2026.11.3; Hassfest passes. HACS metadata checks fail as noted above. |
 | 10 | Release-candidate preparation | Passed for beta.5 source preparation | Manifest and cache-busted card URL are 1.8.6-beta.5. PR #1 remains draft and unmerged; no tag, publication or production installation was made. |
@@ -42,3 +42,13 @@ Exact tested code candidate: [`0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f`](https:
 | Production install, HA restart, firmware, physical commands, PR merge and release publication | Not executed | Remain separate owner approval gates. |
 
 The production-equivalent migration/rollback, live equipment evidence and HACS repository settings are deferred acceptance items. They do not block further remote development or preparing this candidate for owner review.
+
+
+## Visual restoration and acceptance status
+
+- Permanent design rules: [HVAC UI Specification](design/HVAC_UI_SPECIFICATION.md).
+- HVAC, Diagnostics and DHW design implementation: in progress on the remote branch.
+- Authenticated screenshot matrix: pending GitHub Actions on the implementation commit (desktop 1720×1050, tablet 1024×1180, phone 390×844; all three pages; HVAC heat/cool/idle/off/unavailable).
+- Owner screenshot review: pending. Do not mark the visual requirements passed or finalize the release candidate before owner acceptance.
+- Original approved PNG bytes in docs/design/references/: pending import because the GitHub-only session cannot read the supplied local Windows paths. No substitute artwork is used.
+- Production and physical evidence: not executed; no production access or physical equipment commands.

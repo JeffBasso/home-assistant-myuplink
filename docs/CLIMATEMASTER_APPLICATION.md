@@ -63,3 +63,7 @@ For a dashboard you manage in YAML, add only the desired card blocks to the appr
 ```
 
 Confirm the card picker, entity selections and desktop/mobile behavior in an isolated dashboard before applying any production layout change. Use the same editor to remove only the new cards if needed.
+
+## Visual design authority
+
+Use [HVAC UI Specification](design/HVAC_UI_SPECIFICATION.md) as the source of truth for the shared application design, desktop and phone HVAC behavior, diagnostics/DHW presentation, state colors, capability-gated controls and visual acceptance. The HVAC reference images govern the design language for all three pages. The reusable HVAC card and all page controls continue to use the existing coordinator, native Home Assistant services, capability inventory, freshness and acknowledgment safety paths.

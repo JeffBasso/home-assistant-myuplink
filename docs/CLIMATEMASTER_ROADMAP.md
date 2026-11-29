@@ -133,3 +133,10 @@ The staging scope, plans and final test results are in the [handoff](../HANDOFF.
 ## Current beta.5 acceptance checkpoint
 
 Synthetic authenticated frontend, dashboard placement, SQLite Recorder continuity and rollback are accepted for this remote development phase. Production-equivalent migration/rollback is explicitly deferred acceptance and does not block remote development. Do not infer physical equipment behavior from synthetic tests. The current exact-SHA results and release gates are maintained in [acceptance status](CLIMATEMASTER_ACCEPTANCE_STATUS.md) and [HANDOFF](../HANDOFF.md).
+
+
+## 2026-11-29 visual design restoration
+
+The owner-approved HVAC desktop and portrait references now have a permanent source-of-truth specification at [docs/design/HVAC_UI_SPECIFICATION.md](design/HVAC_UI_SPECIFICATION.md). The card implementation is being restored as one responsive HVAC card with compact horizontal desktop rows, a dedicated phone row layout, equipment selection, native capability-gated setpoints, activity rings, fan animation and utilization gauge. Diagnostics and DHW use the same dark-panel design language while retaining read-only/provenance rules.
+
+Authenticated synthetic Home Assistant screenshots are required for each page at desktop, tablet and phone sizes, with the five HVAC operating states represented. Owner visual acceptance is pending; do not finalize the release candidate beforehand. The original PNG bytes could not be read from the supplied local paths in this GitHub-only session. The repository reference folder documents this asset handoff; add the exact originals before claiming the reference archive is complete.
