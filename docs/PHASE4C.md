@@ -21,19 +21,23 @@ The staged API source contains five production-specific device identifiers for S
 
 Home Assistant Core 2026.11.3 requires Python 3.14.2 or newer. The existing Windows exec_command and Node REPL runners failed before process start with helper_unknown_error: setup refresh had errors. Earlier checks also could not launch WSL or Docker through that execution service. This is an execution-service failure; no evidence indicates an application test failure.
 
-Use GitHub Actions as the remote isolated runner while the local execution service is unavailable. Once sanitized candidate code and regression tests are committed to phase4-candidate, CI should install Python 3.14.2+, install the pinned Home Assistant test dependencies, run syntax/import checks, then execute the offline mocked suite. CI must not use credentials or make any myUplink network calls. Keep the existing upstream HACS and hassfest workflows.
+GitHub Actions now provides the remote isolated runner. Workflow .github/workflows/phase4-validation.yaml pins Python 3.14.2, installs homeassistant==2026.11.3, compiles the integration and smoke-imports custom_components.myuplink.api. Run 46211676130 on commit 2935225261c0bda4686aa52a72a893ad11fe0144 passed all four steps. The initial run failed before dependency installation because setup-python pip caching requires a requirements.txt or pyproject.toml; removing cache: pip fixed the workflow.
+
+That run validated the upstream 1.8.5 baseline, not the staged Phase 4 candidate. The regression suite is not yet in the fork and the workflow does not yet execute regression tests. No myUplink credentials or network calls are used.
 
 The staged regression suite currently covers firmware cache cold/warm behavior and firmware revision invalidation; optional Smart Home Zones timeout isolation from points; expired authorization denied for commands; and quota waiting, lock release and cancellation.
 
 It is incomplete for the full Phase 4C acceptance criteria. Add explicit subscription expiration/revocation, 401/429 handling, persistent API failure, partial refresh, request prioritization, concurrent command/refresh and unload/cancellation cases before considering the candidate validated.
 
+The existing hassfest workflow passed for commit 2935225261c0bda4686aa52a72a893ad11fe0144. The existing HACS workflow failed because the fork has no valid repository topics and GitHub Issues are disabled. Those are fork metadata/settings failures, not integration test failures; no repository settings were changed.
+
 ## Checkpoint status
 
-- Verified: fork access, upstream parent, MIT license, original 1.8.5 commit, development branch creation, current HA myUplink entry loaded.
-- Not yet implemented in the fork: production patch history, Phase 4 candidate source, regression fixtures, regression CI workflow, versioned candidate release.
-- Not yet tested: local or remote candidate test suite; GitHub Actions has not been configured or run.
+- Verified: fork access, upstream parent, MIT license, original 1.8.5 commit, development branch creation, current HA myUplink entry loaded, Python 3.14.2 setup on GitHub Actions, baseline compile/import success, and hassfest success.
+- Not yet implemented in the fork: production patch history, Phase 4 candidate source, sanitized regression fixtures, regression-test CI job, versioned candidate release.
+- Not yet tested: local or remote Phase 4 candidate regression suite. The Windows execution service still fails before process start.
 - Safety: no production file or setting changed; no Core restart; no equipment command issued.
 
 ## Installation, activation and rollback gate
 
-Do not install or activate a candidate in production before pre-activation checks pass and the owner approves production activation. Keep the existing HA backup files and known-working patched 1.8.5 intact. A candidate rollback must restore the exact pre-activation component backup and use a separately approved Core restart only if the integration requires it. Do not use a full Home Assistant restore to undo only an integration file change.
+Do not install or activate a candidate in production before the pre-activation checks pass and the owner approves production activation. Keep the existing HA backup files and known-working patched 1.8.5 intact. A candidate rollback must restore the exact pre-activation component backup and use a separately approved Core restart only if the integration requires it. Do not use a full Home Assistant restore to undo only an integration file change.
