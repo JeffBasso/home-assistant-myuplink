@@ -11,39 +11,52 @@ Updated 2026-11-29. This is the active development roadmap for the Glen Ellyn Cl
 - The Equipment Model may reference entities from any Home Assistant integration. Implement only the ClimateMaster-specific minimum needed now; do not create a general-purpose framework.
 - Keep the existing 600-second myUplink interval, firmware retrieval enabled, notifications disabled, and downstairs-only Smart Home Zones configuration until its separate firmware gate is resolved.
 
-## Current checkpoint
+## Current checkpoint — overnight application build
 
-### Read-only HVAC card — implemented on development branch, awaiting CI
+### Equipment Model and association workflow
 
-Branch: `climatemaster-application`, based on `release/1.8.6-beta.1`. Development manifest is advanced to `1.8.6-beta.2`.
+Implemented in the development branch from cached coordinator data only:
 
-New source:
-- `custom_components/myuplink/frontend.py` serves and registers the integration-shipped module using Home Assistant's async static path API.
-- `custom_components/myuplink/frontend/climatemaster_hvac_card.js` registers `custom:climatemaster-hvac-card`, adds it to the card picker, provides a visual editor, and consumes Home Assistant entity states only.
-- `tests/frontend/climatemaster_hvac_card.test.mjs` covers card registration, five-zone rendering, stale data, native percent-only capacity and read-only behavior.
-- `.github/workflows/phase4-validation.yaml` includes the development branch, JavaScript syntax validation and Node test runner.
+- `custom_components/myuplink/equipment_model.py` resolves stable, local equipment group definitions, explicit device membership, Smart Home Zone IDs/names, optional user-confirmed climate bindings, firmware versions, fresh native point ownership and capability flags.
+- No membership is inferred from room names or overlapping point data. Duplicate point ownership is treated as ambiguous unless a local override resolves it. Missing and unavailable configured devices remain represented.
+- The Options Flow supports add/update/remove for equipment groups, retains selected devices if they temporarily disappear, presents only cached coordinator devices/zones, and allows explicit zone-to-existing-climate mapping. It does not make cloud requests. This is an explicit-confirmation workflow, not automatic proof of physical relationships.
+- `equipment_entities.py` provisions a stable HVAC Equipment Device model sensor and available native measurement entities under that parent device. It reports telemetry/firmware/zone freshness and missing members. Loop differential is clearly tagged as calculated. Capacity is marked percent only for the known native capacity point when the source omits the unit.
+- iGate physical child-device registry links are not created. The current devices have their own physical identity/firmware; Home Assistant child semantics have not been validated for these device records.
+- `climate.py` skips integration-created zone climates only when a user has explicitly bound that Smart Home Zone to an existing climate entity. Existing Template Climate entities and their IDs remain untouched.
 
-The card's initial screen is compact and responsive. It displays selected thermostat temperatures, RH, native active setpoint and HVAC mode; actual `hvac_action`; equipment availability, reported mode, actual fan telemetry, and native capacity only when it is fresh and explicitly percent. Stale/unavailable readings are withheld. It makes no API requests and issues no Home Assistant service calls. Selecting a row opens its native More Info view. Physical command controls are intentionally absent in this read-only milestone.
+### Integration-shipped frontend
 
-At present, the user selects the thermostat climate entities and optional equipment sensors in the visual card editor. This requires no YAML. This is a temporary binding because device registry inspection found that the five deployed template climates have no associated device; a trustworthy equipment-to-zone association cannot be inferred from the registry. The existing package has a verified downstairs membership list. The Equipment Model should use that verified membership or a future explicit relationship, and the card's selector should move to automatic population when that model is implemented. Do not claim discovery-driven population before then.
+- `custom_components/myuplink/frontend.py` registers one first-party module. That module registers three visual card-picker entries: `custom:climatemaster-hvac-card`, `custom:climatemaster-dhw-card` and `custom:climatemaster-diagnostics-card`.
+- The HVAC card can be configured with an Equipment Model sensor. It dynamically renders that model's cached zones; a mapped climate entity supplies native HVAC action and its current climate values, while unbound zones use cached Smart Home Zone readings and explicitly show activity unavailable. Freshness is conservative; no activity is invented from mode or setpoint.
+- The diagnostics card groups currently exposed native points into operation, compressor, geothermal loop, air delivery, DHW, energy and faults. Empty groups explicitly say no cached native data. Loop differential remains separate as calculated. Optional chosen native measurement entities provide native More Info/history entry; no extra polling is introduced.
+- The DHW card displays selected native `water_heater` entities read-only. It does not assume shared setpoint propagation and does not participate in HVAC synchronization.
+- All cards use Home Assistant state only; no timers, API client, or service commands. Equipment controls and physical write verification are not implemented.
+- `demo/climatemaster_hvac.html` uses only synthetic values. `.github/workflows/climatemaster-demo.yaml` captures five-zone desktop and portrait mobile screenshots and stores them as a 30-day Actions artifact.
+- Frontend tests cover one, three, five, ten and twenty zones, stale states, capacity units, unbound zone activity, diagnostics and DHW rendering. Visual test data is labeled synthetic.
 
-State evidence observed on 2026-11-29: all five existing climate entity IDs were present, but their last reported timestamps were older than the card freshness window. Their values were treated as stale, not as live acceptance evidence. Production remains on myUplink 1.8.5; the development card has not been installed or visually verified in the production frontend.
+### Runtime and verification
+
+Branch: `climatemaster-application`, based on `release/1.8.6-beta.1`; current manifest candidate is `1.8.6-beta.2`. Upstream `main`, release source and production Home Assistant remain unchanged. The production myUplink 1.8.5 configuration, 600-second polling, firmware retrieval, notifications-disabled state, downstairs-only Smart Home Zones and all existing entities were not changed.
+
+Latest implementation commit: `9ca3a0ec8930d30af6683e90ac2060a32d296ee9`. hassfest previously passed on `bf8e4032048ba35fe499f730995f265f997b549b`; the prior test workflow stopped at a model regression that was corrected in the latest commit. Current exact-commit Python/Node/hassfest/screenshot Actions are running and must be checked before release. The successful screenshot run on `bf8e4032048ba35fe499f730995f265f997b549b` is available at [workflow run 46236831943](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46236831943); download its `climatemaster-synthetic-screenshots` artifact. It is a simulated demonstration, not live HA acceptance.
+
+The HACS workflow still fails on repository metadata requirements (topics/issues setting), which requires an owner/admin change. This does not indicate an integration runtime failure. No repository administrative setting was modified.
 
 ## Phases
 
 | Phase | Work | Status / gate |
 |---|---|---|
-| A. Candidate release safety | Preserve 1.8.5 baseline and local patches; validate 1.8.6-beta candidate and rollback | Candidate available. Production file-level rollback and user approval still gate install/restart. |
-| B. Equipment Model | Discovery reconciliation, stable equipment identity, verified memberships, capabilities, native entity bindings, ownership, freshness and user-confirmed links | Next backend milestone. Do not infer relationships from room names or shared readings. |
-| C. Native entity provisioning | HVAC Equipment Device / Parent Device and verified Child Devices; bind current native iGate climate entities where sufficient; preserve current Template Climate entities until history and identity migration are proven | Not implemented in candidate. Registry relationships need a dedicated migration test. |
-| D. HVAC card acceptance | Use Equipment Model to populate all five downstairs zones; verify current values, activity, native capacity, fan and equipment availability at desktop and 360–430 px mobile width | Current read-only card code exists; CI, live fresh data and visual acceptance remain outstanding. |
-| E. Controls and synchronization | Shared safe command path; enabled-zone Heat/Cool change; Off stays Off; independent setpoints; acknowledgments, loop prevention, quota pacing | Not started. Requires code review and separate approval before physical write tests. |
-| F. Domestic hot water | Native supported water-heater abstraction/control and read-only card from verified points; fully independent of HVAC mode synchronization | Capability inventory exists; implementation and command ownership verification pending. |
-| G. Diagnostics | Reusable equipment operation, geothermal loop, compressor, air delivery, DHW, energy and fault view with recorder history | Existing shared diagnostics dashboard exists; reuse its native sources and validate on live telemetry before migration. |
-| H. Flexible dashboard deployment | Dedicated dashboard, existing dashboard tabs, individual card placement or no dashboard; visual workflow preserving user layout | Defer until reusable cards and Equipment Model are accepted. Do not manipulate internal storage. |
-| I. Upstairs and notifications | Upstairs zone discovery only after firmware upgrade; notifications only in later phase | Intentionally deferred; no upstairs-specific implementation. |
-| J. Hydronic | Inventory three independent thermostats; later independent radiant heating, radiant priority over basement forced air | Deferred until ClimateMaster application operational and validated. |
-| K. Separate project | Campton Hills HVAC and predictive energy management | Separate project and equipment model; do not cross-link. |
+| A. Candidate release safety | Preserve 1.8.5 baseline and local patches; validate beta candidate and rollback | Development branch and beta.2 candidate preserved. Production install/restart remains owner-approved gate. |
+| B. Equipment Model | Stable identities, explicit membership, cached capabilities, user-confirmed mappings, freshness | Minimal model and options workflow implemented; physical association is only as reliable as the explicit local selection. Real response coverage and migration still require verification. |
+| C. Native entity provisioning | HVAC Equipment Device, native measurements, climate binding without duplicate climate controls | Parent model/measurement entities implemented. Child registry relationships, entity ID/history migration, and live platform validation remain unverified. |
+| D. HVAC card | Dynamic zone list and desktop/mobile UX | Model-driven read-only card and synthetic layout coverage implemented. Screenshot CI passed at commit bf8; exact latest regression run pending. No live HA acceptance. |
+| E. Controls and synchronization | Equipment/zone controls, acknowledgments, loops, quotas | Not implemented. Do not send commands. |
+| F. Domestic hot water | Native read-only screen and verified controls | Read-only native water_heater card implemented. Existing integration backend has writable native entity; shared target ownership/propagation and activity semantics remain unverified. |
+| G. Diagnostics | Shared native diagnostic component | Read-only grouped card implemented from cached Equipment Model points. Not all compressor, energy and fault telemetry is mapped; absent values are labeled unavailable. History links require explicit native sensor selection. |
+| H. Flexible dashboard deployment | Dedicated/existing dashboard placement, multi-destination, preview and safe merge | Not implemented. Native card picker/editor is the available placement path. No internal storage writes. |
+| I. Upstairs and notifications | Firmware-gated upstairs zones; notifications later | Upstairs Smart Home Zones remains excluded and notifications stay disabled. |
+| J. Hydronic | Three basement hydronic thermostats and radiant priority | Deferred until ClimateMaster is operational and validated. |
+| K. Separate project | Campton Hills HVAC/predictive energy | Out of scope and separate. |
 
 ## Acceptance and release gates
 
