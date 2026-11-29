@@ -25,7 +25,7 @@ try {
       localStorage.setItem("selectedLanguage", "en");
     }, { origin, token });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", (error) => errors.push(error.stack || JSON.stringify(error) || String(error)));
     try {
       const dashboard = origin + "/climatemaster-staging/";
       await page.goto(dashboard + "hvac");
