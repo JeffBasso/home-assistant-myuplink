@@ -1,5 +1,8 @@
 """Isolated Home Assistant Core acceptance with simulated myUplink equipment."""
 
+import asyncio
+import json
+import os
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -23,10 +26,13 @@ def hass_config_dir(hass_tmp_config_dir):
 
 
 @pytest.mark.parametrize("with_frontend", [False, True])
-async def test_entry_modes_and_equipment_options(hass, hass_client, with_frontend):
+async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_token, hass_ws_client, with_frontend):
     """Load the real integration, call climate service and complete a zone binding."""
     if with_frontend:
         assert await async_setup_component(hass, "frontend", {})
+        from homeassistant.components.onboarding import DOMAIN as ONBOARDING_DOMAIN
+
+        hass.data.pop(ONBOARDING_DOMAIN, None)
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=1,
@@ -115,6 +121,11 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, with_fronten
         )
         assert hass.states.get(model_id).attributes["zone_entities"] == [native_climate]
 
+        if with_frontend and os.environ.get("PLAYWRIGHT_MODULE"):
+            await capture_authenticated_dashboard(
+                hass, hass_client, hass_access_token, hass_ws_client, model_id
+            )
+
         hass.states.async_set("climate.reference_thermostat", "heat")
         flow = hass.config_entries.options
         result = await flow.async_init(entry.entry_id)
@@ -195,3 +206,36 @@ async def test_native_dashboard_placement_preserves_existing_views(hass, hass_ws
     await request("lovelace/config/save", url_path="synthetic-climatemaster", config=dedicated)
     assert await request("lovelace/config", url_path="synthetic-climatemaster", force=True) == dedicated
     assert await request("lovelace/config", force=True) == placed
+
+async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_client, model_id):
+    """Load real Lovelace with a disposable owner token and synthetic equipment."""
+    hass.states.async_set("water_heater.synthetic", "eco", {
+        "friendly_name": "Simulated water heater",
+        "current_temperature": 48, "target_temperature": 51,
+        "temperature_unit": "°C", "current_operation": "eco",
+    })
+    client = await hass_ws_client(hass)
+    await client.send_json({
+        "id": 1, "type": "lovelace/config/save",
+        "config": {"views": [{"title": "Staging", "path": "staging", "cards": [
+            {"type": "custom:climatemaster-hvac-card", "equipment_entity": model_id},
+            {"type": "custom:climatemaster-diagnostics-card", "equipment_entity": model_id},
+            {"type": "custom:climatemaster-dhw-card", "entities": ["water_heater.synthetic"]},
+        ]}]},
+    })
+    assert (await client.receive_json())["success"]
+    http = await hass_client(hass)
+    process = await asyncio.create_subprocess_exec(
+        "node", "tests/frontend/check_authenticated_staging.mjs",
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    payload = json.dumps({"origin": str(http.make_url("/")).rstrip("/"), "token": token}).encode()
+    try:
+        out, err = await asyncio.wait_for(process.communicate(payload), timeout=120)
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+    assert process.returncode == 0, (out + err).decode()
