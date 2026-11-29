@@ -1,0 +1,35 @@
+*** Begin Patch
+*** Update File: packages/climatemaster_handoff.md
+@@
+ - Never put credentials, OAuth tokens, secret values, or MCP webhook URLs in this handoff. Do not send physical equipment commands as part of read-only verification. Obtain approval before live actuator tests or restarting Core.
++
++## Glen Ellyn ClimateMaster application implementation — 2026-11-29
++
++**Status: development-only; not installed or activated.** The approved scope is two Glen Ellyn geothermal HVAC units, five iGate thermostats per unit when membership is verified, domestic hot water, and shared diagnostics. The current candidate work is on the private development branch `climatemaster-application`, based on myUplink `release/1.8.6-beta.1`, with candidate manifest version `1.8.6-beta.2`. Production remains on the working patched 1.8.5 integration. No production options, dashboards, or configuration were changed and Core was not restarted.
++
++### Read-only Lovelace card
++
++Implemented in the development branch:
++- `custom_components/myuplink/frontend.py` asynchronously serves and loads the integration-shipped card.
++- `custom_components/myuplink/frontend/climatemaster_hvac_card.js` registers `custom:climatemaster-hvac-card` in the Home Assistant card picker and provides a visual configuration editor. It reads HA state only; it sends no myUplink requests and no service calls.
++- It displays selected thermostat room temperature, relative humidity, current native target, HVAC mode and actual `hvac_action`, with optional equipment availability, operating mode, fan telemetry, and native unit capacity. Utilization is rendered only for a fresh value whose native unit is percent. Missing or stale data is not displayed as live. Row selection opens native More Info. The initial card is read-only, compact and responsive, including mobile layout and reduced-motion support.
++- `tests/frontend/climatemaster_hvac_card.test.mjs` covers picker registration, five-zone rendering, stale readings, percent-only utilization and read-only behavior. CI adds Node syntax and card test steps; results must be verified on the exact candidate commit before release.
++
++### Equipment membership and limitations
++
++The five existing downstairs climate entities retain their established IDs. A read-only device-registry lookup returned no associated Home Assistant device for those Template Climate entities. Registry-based membership discovery therefore cannot yet populate them. Until the minimum ClimateMaster Equipment Model is implemented, the card visual editor selects the climate entities and optional equipment sensors directly; this requires no YAML but is not yet automatic equipment discovery. Use the existing verified downstairs membership from `packages/climatemaster_equipment.yaml` as the initial membership source. Do not infer parentage from room names, shared telemetry, or the Basement Landing reference iGate. Do not designate a master. Only create Home Assistant Child Device links after the equipment relationship is confirmed; use `ChildDeviceInfo(parent_device_id=...)` under current Home Assistant conventions. Keep current Template Climate entities until unique-ID and recorder continuity have been proven.
++
++On November 29, 2026 all five climate entities existed, but their last reported timestamps were older than the card freshness window. This is stale-state evidence, not live functional verification. Wait for normal scheduled refreshes; do not force a cloud refresh. Production still uses a 600-second interval, firmware retrieval enabled, notifications disabled and downstairs-only Smart Home Zones.
++
++### Next implementation sequence
++
++1. Pass the exact candidate commit's CI, Python regression, import/compile and hassfest checks.
++2. Implement the minimal ClimateMaster Equipment Model using existing coordinator data and the verified downstairs membership; support other HA integration entities as bindings without building a general-purpose framework.
++3. Connect the card to verified equipment membership so its zones populate dynamically, then verify the five-zone view with fresh data at desktop and 360–430 CSS px mobile widths.
++4. Complete production release preparation and verify narrow file/config rollback. Obtain explicit approval before installing the candidate or restarting Core.
++5. Keep equipment controls disabled until command ownership, acknowledgment, feedback-loop and quota behavior are verified. Obtain separate approval before physical equipment writes.
++6. Implement independent DHW and shared diagnostics views from existing native state. Keep DHW out of HVAC synchronization.
++7. After the ClimateMaster application is operational and validated, start a separate hydronic phase for the three inventory-only basement hydronic thermostats, prioritizing radiant floor heating over basement forced-air heating.
++
++Campton Hills HVAC and predictive energy management are entirely separate. Do not share equipment membership or project implementation. Details and full acceptance/recovery gates are in the GitHub development reference `docs/PHASE4D.md` and roadmap `docs/CLIMATEMASTER_ROADMAP.md`.
+*** End Patch
