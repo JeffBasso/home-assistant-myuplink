@@ -47,11 +47,24 @@ class MyUplinkUpdateEntity(MyUplinkDeviceEntity, UpdateEntity):
         self._attr_unique_id = f"{DOMAIN}_{device.id}_firmware"
 
     @property
+    def available(self) -> bool:
+        """Avoid presenting expired firmware metadata as live."""
+        return super().available and self._device.firmware_fresh
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Expose freshness separately from the cached version."""
+        fetched = self._device.firmware_fetched_at
+        return {"firmware_fetched_at": fetched.isoformat() if fetched else None}
+
+    @property
     def installed_version(self) -> str | None:
         """Version installed and in use."""
-        return self._device.firmware_info.current_version
+        info = self._device.firmware_info
+        return info.current_version if info else None
 
     @property
     def latest_version(self) -> str | None:
         """Latest version available for install."""
-        return self._device.firmware_info.desired_version
+        info = self._device.firmware_info
+        return info.desired_version if info else None

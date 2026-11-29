@@ -109,6 +109,7 @@ class MyUplinkParameterEntity(MyUplinkDeviceEntity):
     def _update_from_parameter(self, parameter: Parameter) -> None:
         """Update attrs from parameter."""
         self._parameter = parameter
+        self._parameter_fresh = True
         if self._parameter.category and self._device.name != self._parameter.category:
             self._attr_name = f"{self._parameter.category} {self._parameter.name} ({self._parameter.id})"
         else:
@@ -118,23 +119,38 @@ class MyUplinkParameterEntity(MyUplinkDeviceEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
+        found_device = False
+        found_parameter = False
         for system in self.coordinator.data:
             for device in system.devices:
                 if device.id == self._device.id:
+                    found_device = True
                     super()._update_from_device(device)
                     for parameter in device.parameters:
                         if parameter.id == self._parameter.id:
                             self._update_from_parameter(parameter)
+                            found_parameter = True
+
+        if not found_device:
+            self._device.parameters_fresh = False
+            self._parameter_fresh = False
+        elif not found_parameter:
+            self._parameter_fresh = False
 
         super().async_write_ha_state()
 
     @property
     def available(self):
-        """Return if the device is online."""
-        return super().available and (
-            self._device.connection_state == "Connected"
-            or self._device.system.api.entry.options.get(
-                CONF_DISCONNECTED_AVAILABLE, False
+        """Return if this parameter was refreshed and the device is online."""
+        return (
+            super().available
+            and self._parameter_fresh
+            and self._device.parameters_fresh
+            and (
+                self._device.connection_state == "Connected"
+                or self._device.system.api.entry.options.get(
+                    CONF_DISCONNECTED_AVAILABLE, False
+                )
             )
         )
 
@@ -153,6 +169,14 @@ class MyUplinkZoneEntity(MyUplinkDeviceEntity):
     def _update_from_zone(self, zone: Zone) -> None:
         """Update attrs from device."""
         self._zone = zone
+
+    @property
+    def available(self) -> bool:
+        """Only present zone values from a successfully refreshed device zone list."""
+        return (
+            super().available and self._device.zones_fresh
+            and any(zone.id == self._zone.id for zone in self._device.zones)
+        )
 
     @callback
     def _handle_coordinator_update(self) -> None:

@@ -28,8 +28,11 @@ from .const import (
     CONF_DISCONNECTED_AVAILABLE,
     CONF_ENABLE_SMART_HOME_MODE,
     CONF_ENABLE_SMART_HOME_ZONE,
+    CONF_SMART_HOME_ZONE_DEVICE_IDS,
     CONF_EXPERT_MODE,
     CONF_FETCH_FIRMWARE,
+    CONF_FIRMWARE_CACHE_HOURS,
+    DEFAULT_FIRMWARE_CACHE_HOURS,
     CONF_FETCH_NOTIFICATIONS,
     CONF_PARAMETER_WHITELIST,
     CONF_PLATFORM_OVERRIDE,
@@ -48,8 +51,43 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 
-def get_options_schema(data: ConfigType) -> Schema:
+def get_smart_home_zone_device_options(config_entry: ConfigEntry) -> list[dict[str, str]]:
+    """Build selector options from coordinator data and retain selected missing IDs."""
+    discovered: dict[str, str] = {}
+    coordinator = getattr(config_entry, "runtime_data", None)
+    for system in getattr(coordinator, "data", ()) or ():
+        for device in getattr(system, "devices", ()) or ():
+            discovered[device.id] = device.name
+
+    selected = config_entry.options.get(CONF_SMART_HOME_ZONE_DEVICE_IDS, ())
+    if isinstance(selected, (list, tuple)):
+        for device_id in selected:
+            discovered.setdefault(
+                str(device_id), f"{device_id} (temporarily unavailable)"
+            )
+
+    return [
+        {"value": device_id, "label": name}
+        for device_id, name in sorted(discovered.items(), key=lambda item: item[1].casefold())
+    ]
+
+
+def get_zone_selection_status(data: Mapping[str, Any]) -> str:
+    """Explain whether the entry has completed the device-selection migration."""
+    if CONF_SMART_HOME_ZONE_DEVICE_IDS not in data:
+        return "Not configured (migration required)"
+    selected = data[CONF_SMART_HOME_ZONE_DEVICE_IDS]
+    count = len(selected) if isinstance(selected, (list, tuple)) else 0
+    return f"Configured ({count} selected)"
+
+
+def get_options_schema(
+    data: ConfigType, device_options: list[dict[str, str]] | None = None
+) -> Schema:
     """Return the options schema."""
+    selected = data.get(CONF_SMART_HOME_ZONE_DEVICE_IDS, [])
+    if not isinstance(selected, (list, tuple)):
+        selected = []
     return vol.Schema(
         {
             vol.Required(
@@ -60,6 +98,15 @@ def get_options_schema(data: ConfigType) -> Schema:
                 CONF_ENABLE_SMART_HOME_ZONE,
                 default=data.get(CONF_ENABLE_SMART_HOME_ZONE, True),
             ): selector.BooleanSelector(),
+            vol.Optional(
+                CONF_SMART_HOME_ZONE_DEVICE_IDS,
+                default=list(selected),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=device_options or [],
+                    multiple=True,
+                )
+            ),
             vol.Required(
                 CONF_FETCH_FIRMWARE, default=data.get(CONF_FETCH_FIRMWARE, True)
             ): selector.BooleanSelector(),
@@ -127,6 +174,10 @@ def get_expert_schema(data: ConfigType) -> Schema:
 
     return vol.Schema(
         {
+            vol.Optional(
+                CONF_FIRMWARE_CACHE_HOURS,
+                default=data.get(CONF_FIRMWARE_CACHE_HOURS, DEFAULT_FIRMWARE_CACHE_HOURS),
+            ): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
             vol.Optional(
                 CONF_PLATFORM_OVERRIDE,
                 default=platform_override,
@@ -270,7 +321,13 @@ class OptionsFlow(OptionsFlowWithReload):
         """Handle the options step."""
         if options_input is None:
             return self.async_show_form(
-                step_id="options", data_schema=get_options_schema(self.options)
+                step_id="options",
+                data_schema=get_options_schema(
+                    self.options, get_smart_home_zone_device_options(self.config_entry)
+                ),
+                description_placeholders={
+                    "zone_selection_status": get_zone_selection_status(self.options)
+                },
             )
         self.options.update(options_input)
         if options_input.get(CONF_EXPERT_MODE, False):

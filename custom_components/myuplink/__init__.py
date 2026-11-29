@@ -23,6 +23,33 @@ from .const import DEFAULT_SCAN_INTERVAL, PLATFORMS, SCOPES
 from .services import async_setup_services, async_unload_services
 
 _LOGGER = logging.getLogger(__name__)
+_REFRESH_TIMEOUT_SECONDS = 180
+
+
+def _raise_api_update_error(err: aiohttp.ClientResponseError) -> None:
+    """Map API status codes to Home Assistant coordinator/auth failures."""
+    if err.status in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
+        raise ConfigEntryAuthFailed from err
+    if err.status == HTTPStatus.TOO_MANY_REQUESTS:
+        raise UpdateFailed("myUplink API rate limit exceeded (HTTP 429)") from err
+    raise UpdateFailed(f"myUplink API returned HTTP {err.status}") from err
+
+
+def _create_update_method(api: MyUplink):
+    """Create the coordinator refresh callback with bounded overall runtime."""
+    async def async_update_data():
+        try:
+            metadata_deadline = (
+                asyncio.get_running_loop().time() + _REFRESH_TIMEOUT_SECONDS - 10
+            )
+            async with asyncio.timeout(_REFRESH_TIMEOUT_SECONDS):
+                return await api.get_systems(metadata_deadline)
+        except aiohttp.ClientResponseError as err:
+            _raise_api_update_error(err)
+        except aiohttp.ClientError as err:
+            raise UpdateFailed(f"Error communicating with API: {err}") from err
+
+    return async_update_data
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -51,15 +78,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     api = MyUplink(auth, f"{hass.config.language}-{hass.config.country}", entry)
 
-    async def async_update_data():
-        try:
-            async with asyncio.timeout(30):
-                return await api.get_systems()
-        except aiohttp.ClientResponseError as err:
-            raise UpdateFailed(f"Wrong credentials: {err}") from err
-        except aiohttp.ClientConnectorError as err:
-            raise UpdateFailed(f"Error communicating with API: {err}") from err
-
     scan_interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
     _LOGGER.debug(
         "Initialize coordinator with %d seconds update interval", scan_interval
@@ -69,7 +87,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass,
         _LOGGER,
         name="myUplink",
-        update_method=async_update_data,
+        update_method=_create_update_method(api),
         update_interval=timedelta(seconds=scan_interval),
     )
     await coordinator.async_config_entry_first_refresh()
