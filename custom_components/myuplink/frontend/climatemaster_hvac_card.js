@@ -118,9 +118,9 @@ class ClimateMasterHvacCard extends HTMLElement {
           aria-label="${this._escape(name)}, ${status}. Open thermostat details">
         <span class="zone-name"><ha-icon icon="mdi:thermostat" aria-hidden="true"></ha-icon>${this._escape(name)}</span>
         <span class="status" title="${this._escape(status)}"><i class="${operating && !stale ? "pulse" : ""}"></i>${this._escape(status)}</span>
-        <span class="reading"><b>${current === null || stale ? "—" : current + tempUnit}</b><small>Room</small></span>
-        <span class="reading"><b>${humidity === null || stale ? "—" : humidity + "%"}</b><small>RH</small></span>
-        <span class="reading"><b>${target === null || stale ? "—" : target + tempUnit}</b><small>Setpoint</small></span>
+        <span class="reading room-temp"><b>${current === null || stale ? "—" : current + tempUnit}</b><small>Room</small></span>
+        <span class="reading humidity"><b>${humidity === null || stale ? "—" : humidity + "%"}</b><small>RH</small></span>
+        <span class="reading setpoint"><b>${target === null || stale ? "—" : target + tempUnit}</b><small>Setpoint</small></span>
         <span class="mode">${this._escape(zoneMode)}</span>
       </button>`;
     }).join("");
@@ -178,7 +178,7 @@ class ClimateMasterHvacCard extends HTMLElement {
       @keyframes cm-pulse{0%,100%{box-shadow:0 0 1px #ef6b64}50%{box-shadow:0 0 7px #ef6b64}}
       @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
       @media(max-width:600px){.labels{display:none}.zone{grid-template-columns:minmax(78px,1fr) 42px minmax(45px,.55fr);gap:3px 5px;padding:4px 6px}
-        .zone-name{grid-area:1/1}.status{grid-area:1/2/2/4;justify-self:end;font-size:10px}.reading:nth-of-type(1){grid-area:2/1}.reading:nth-of-type(2){grid-area:2/2}.reading:nth-of-type(3){grid-area:2/3}
+        .zone-name{grid-area:1/1}.status{grid-area:1/2/2/4;justify-self:end;font-size:10px}.room-temp{grid-area:2/1}.humidity{grid-area:2/2}.setpoint{grid-area:2/3}
         .reading{display:flex;align-items:baseline;gap:4px}.reading b{font-size:15px}.reading small{font-size:9px}
         .summary>div{gap:3px;padding:4px 2px}.summary ha-icon{--mdc-icon-size:16px}.summary b{font-size:11px}.summary small{font-size:9px}
       }
