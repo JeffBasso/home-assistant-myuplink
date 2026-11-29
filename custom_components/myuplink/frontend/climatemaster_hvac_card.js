@@ -51,7 +51,10 @@ class ClimateMasterHvacCard extends HTMLElement {
     }
   }
   async _dispatchClimate(entityId, service, data, pending) {
-    if (!this._hass?.callService || this._pending.has(entityId)) return false;
+    if (!this._hass?.callService) return false;
+    const existing = this._pending.get(entityId);
+    if (existing && !existing.failed) return false;
+    if (existing?.failed) this._pending.delete(entityId);
     pending.issuedAt = Date.now();
     pending.failed = false;
     this._pending.set(entityId, pending);
