@@ -457,6 +457,19 @@ class OptionsFlow(OptionsFlowWithReload):
             {},
         )
         old_bindings = old.get("zone_bindings", {})
+        if not discovered:
+            group["zone_bindings"] = {
+                zone_key: entity_id
+                for zone_key, entity_id in old_bindings.items()
+                if str(zone_key).split(":", 1)[0] in selected
+            }
+            groups = [
+                item for item in old_groups
+                if not isinstance(item, dict) or item.get("id") != group["id"]
+            ]
+            groups.append(group)
+            self.options[CONF_EQUIPMENT_GROUPS] = groups
+            return await self.async_step_equipment_group_menu()
         if user_input is not None:
             current_keys = {zone_key for _, zone_key in discovered}
             bindings = {
