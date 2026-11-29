@@ -102,7 +102,8 @@ class ClimateMasterHvacCard extends HTMLElement {
       const target = Number.isFinite(Number(a.temperature))
         ? Number(a.temperature) : null;
       const action = String(a.hvac_action || "").toLowerCase();
-      const operating = s?.state !== "off" && action === "heating" ? "heat" :\n        s?.state !== "off" && action === "cooling" ? "cool" : "";
+      const operating = s?.state !== "off" && action === "heating" ? "heat" :
+        s?.state !== "off" && action === "cooling" ? "cool" : "";
       const zoneMode = this._modeLabel(s?.state);
       const status = !available ? "Unavailable" : stale ? "Stale data" :
         operating ? (operating === "heat" ? "Heating" : "Cooling") :
