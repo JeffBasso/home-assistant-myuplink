@@ -1,5 +1,6 @@
 """Simulated native writes through the Home Assistant climate entity entry point."""
 
+import asyncio
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock
@@ -95,3 +96,33 @@ class EquipmentModeTests(IsolatedAsyncioTestCase):
         await self.commands.async_set_mode("down", 1, "off")
         self.patch.assert_awaited_once_with("down", "1", "mode", "off")
         self.assertFalse(await self.commands.async_set_mode("standalone", 1, "heat"))
+
+    async def test_concurrent_duplicates_wait_for_serial_dispatch(self):
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def acknowledge(*args):
+            started.set()
+            await release.wait()
+            return True
+
+        self.patch.side_effect = acknowledge
+        first = asyncio.create_task(self.commands.async_set_mode("down", 1, "cool"))
+        await asyncio.wait_for(started.wait(), timeout=1)
+        second = asyncio.create_task(self.commands.async_set_mode("down", 2, "cool"))
+        await asyncio.sleep(0)
+        self.assertFalse(second.done())
+        self.assertEqual(self.patch.await_count, 1)
+        release.set()
+        self.assertEqual(await asyncio.gather(first, second), [True, True])
+        self.assertEqual(self.patch.await_count, 2)
+
+    async def test_snapshot_change_mid_dispatch_prevents_remaining_writes(self):
+        async def acknowledge(*args):
+            self.coordinator.data = self.snapshot()
+            return True
+
+        self.patch.side_effect = acknowledge
+        with self.assertRaisesRegex(HomeAssistantError, "changed during mode dispatch"):
+            await self.commands.async_set_mode("down", 1, "cool")
+        self.patch.assert_awaited_once()
