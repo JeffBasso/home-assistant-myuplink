@@ -1,0 +1,37 @@
+name: ClimateMaster visual demo
+on:
+  push:
+    branches: ['climatemaster-application']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Chromium
+        run: npx --yes playwright@1.55.0 install --with-deps chromium
+      - name: Serve synthetic demo
+        run: |
+          python3 -m http.server 8765 --directory . > /tmp/climatemaster-demo-server.log 2>&1 &
+          echo $! > /tmp/climatemaster-demo-server.pid
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8765/demo/climatemaster_hvac.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/climatemaster-demo-server.log
+          exit 1
+      - name: Capture five-zone desktop screen
+        run: npx --yes playwright@1.55.0 screenshot --browser chromium --viewport-size "1440,1100" --full-page http://127.0.0.1:8765/demo/climatemaster_hvac.html artifacts/climatemaster-desktop.png
+      - name: Capture five-zone mobile screen
+        run: npx --yes playwright@1.55.0 screenshot --browser chromium --viewport-size "390,844" --full-page http://127.0.0.1:8765/demo/climatemaster_hvac.html artifacts/climatemaster-mobile.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: climatemaster-synthetic-screenshots
+          path: artifacts/*.png
+          if-no-files-found: error
+          retention-days: 30
