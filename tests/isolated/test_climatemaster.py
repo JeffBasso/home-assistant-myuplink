@@ -90,6 +90,11 @@ async def test_entry_modes_and_equipment_options(hass, with_frontend):
         assert native_climate is not None
         assert hass.states.get(native_climate).state == "heat"
         await hass.services.async_call(
+            "climate", "set_temperature", {"entity_id": native_climate, "temperature": 23}, blocking=True,
+        )
+        write.assert_awaited_once_with("synthetic-device", "1", "setpointHeat", 23)
+        write.reset_mock()
+        await hass.services.async_call(
             "climate", "set_hvac_mode",
             {"entity_id": native_climate, "hvac_mode": "cool"}, blocking=True,
         )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from math import isfinite
 from typing import Any
 
 from homeassistant.components.climate import (
@@ -35,6 +36,9 @@ THERMOSTAT_MODE_MAP_INVERTED: dict[HVACMode, str] = {
     HVACMode.COOL: "cool",
     HVACMode.HEAT_COOL: "heatcool",
 }
+
+
+_SETPOINT_PROPERTIES = {"heat": "setpointHeat", "cool": "setpointCool", "heatcool": "setpoint"}
 
 
 async def async_setup_entry(
@@ -79,8 +83,6 @@ class MyUplinkZoneClimateEntity(MyUplinkZoneEntity, ClimateEntity):
         self._attr_name = zone.name
         self._attr_unique_id = f"{DOMAIN}_{self._device.id}_{zone.id}_thermostat"
 
-        self._attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
-
         self._attr_hvac_mode = THERMOSTAT_MODE_MAP.get(zone.mode)
         self._attr_hvac_modes = [
             THERMOSTAT_MODE_MAP[mode]
@@ -96,28 +98,31 @@ class MyUplinkZoneClimateEntity(MyUplinkZoneEntity, ClimateEntity):
         else:
             self._attr_temperature_unit = UnitOfTemperature.FAHRENHEIT
 
-        if (zone.indoor_humidity is not None) and (zone.indoor_humidity != 0):
-            self._attr_current_humidity = zone.indoor_humidity
-        if zone.setpoint_range_max is not None:
-            self._attr_max_temp = zone.setpoint_range_max
-        if zone.setpoint_range_min is not None:
-            self._attr_min_temp = zone.setpoint_range_min
-        if zone.setpoint is not None:
+        self._attr_current_humidity = zone.indoor_humidity or None
+        self._attr_target_temperature = {
+            "heat": zone.setpoint_heating,
+            "cool": zone.setpoint_cooling,
+        }.get(zone.mode)
+        if self._attr_target_temperature is None:
             self._attr_target_temperature = zone.setpoint
-        if zone.setpoint_heating is not None and zone.mode in ("heat", "heatcool"):
-            self._attr_target_temperature = zone.setpoint_heating
-        if zone.setpoint_cooling is not None and zone.mode in ("cool", "heatcool"):
-            self._attr_target_temperature = zone.setpoint_cooling
+        minimum, maximum = zone.setpoint_range_min, zone.setpoint_range_max
+        self._attr_supported_features = ClimateEntityFeature(0)
+        if (
+            zone.mode in _SETPOINT_PROPERTIES
+            and self._attr_target_temperature is not None
+            and minimum is not None and maximum is not None and minimum < maximum
+        ):
+            self._attr_min_temp, self._attr_max_temp = minimum, maximum
+            self._attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperature."""
-        temperature = float(kwargs.get(ATTR_TEMPERATURE))
-        if self._zone.mode == "heatcool":
-            await self._zone.update_zone_property("setpoint", temperature)
-        elif self._zone.mode == "heat":
-            await self._zone.update_zone_property("setpointHeat", temperature)
-        elif self._zone.mode == "cool":
-            await self._zone.update_zone_property("setpointCool", temperature)
+        if not self.available or not self._attr_supported_features & ClimateEntityFeature.TARGET_TEMPERATURE:
+            raise HomeAssistantError("No current writable temperature target")
+        temperature = float(kwargs[ATTR_TEMPERATURE])
+        if not isfinite(temperature) or not self._attr_min_temp <= temperature <= self._attr_max_temp:
+            raise HomeAssistantError("Thermostat target is outside the native range")
+        await self._zone.update_zone_property(_SETPOINT_PROPERTIES[self._zone.mode], temperature)
         self._attr_target_temperature = temperature
         self.async_write_ha_state()
 
