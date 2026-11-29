@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN
 
 _CARD_REGISTERED = f"{DOMAIN}_climatemaster_card_registered"
-_CARD_URL = f"/{DOMAIN}/climatemaster-hvac-card-1.8.6-beta.3.js"
+_CARD_URL = f"/{DOMAIN}/climatemaster-hvac-card-1.8.6-beta.4.js"
 _CARD_PATH = Path(__file__).parent / "frontend" / "climatemaster_hvac_card.js"
 
 

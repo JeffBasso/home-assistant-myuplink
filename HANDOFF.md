@@ -7,7 +7,7 @@ Updated 2026-11-29. This is the current resumable checkpoint for Glen Ellyn Clim
 - Repository: JeffBasso/home-assistant-myuplink.
 - Active application branch: climatemaster-application.
 - Close sequence: workflow documents were applied as 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12 (source f894c422461fc0138e90935ebb1d30dd3be40cec); close record d3edbf8db81ce57456c6e154f1033d19fb51292e; review correction cca69115c20e97ee2f7fd8f14e0799b94d3250fd. This handoff reconciliation is based on branch head cca69115c20e97ee2f7fd8f14e0799b94d3250fd.
-- Current manifest candidate: 1.8.6-beta.3. This is a development candidate; no GitHub Release or tag was created.
+- Current manifest candidate on the remote branch: 1.8.6-beta.4. This is a development candidate; no GitHub Release or tag was created.
 - The working implementation remains at source checkpoint d61e4a302beba19d088e2b348ae8ed0654973106. The close commits after the tested application checkpoint are documentation-only.
 - Upstream main and release/1.8.6-beta.1 history remain preserved. No force push or history rewrite occurred.
 - Remote development starts from `79365a913412b4f8cd34b81a83d3bdf74fbfb361` on `engineering/climatemaster-remote-development`. Local dirty or unpushed work cannot be inspected. Use the separate branch until integration is reviewed.
@@ -84,6 +84,10 @@ The calculated loop differential shares one implementation between the native se
 ## Dashboard and browser checkpoint
 
 The dashboard editor and YAML card blocks are documented for dedicated dashboards, existing views and individual placement. Diagnostics and DHW visual form editors now refresh their inputs and Home Assistant context. The first browser assertions exposed a race in the demonstration pages: inline scripts called card methods before the custom elements loaded. The demos now initialize as ordered browser modules. CI verifies synthetic rendering and captures desktop/mobile screenshots. An isolated Core test exercises native storage-mode dashboard creation and card placement through the editor's WebSocket commands and checks unrelated view preservation. Browser rendering in an authenticated Home Assistant dashboard remains pending.
+
+## Release preparation checkpoint
+
+The beta.4 manifest and card resource path advance together to avoid reusing the previous cacheable script URL. The draft notes specify isolated staging, identity and Recorder verification, backup and rollback. No tag or release was created.
 
 ## Next executable task
 
