@@ -28,7 +28,8 @@ attributes:{equipment_name:"Downstairs HVAC",zones,measurements:{
 "960433":{value:730,unit:"rpm",native:true,fresh:true}}}}};
 zones.forEach((zone,i)=>{states[zone.climate_entity_id]={state:"heat",last_reported:stamp,attributes:{
 friendly_name:zone.name,current_temperature:zone.temperature,current_humidity:zone.humidity,
-temperature:zone.setpoint,temperature_unit:"°F",hvac_action:i===0?"heating":"idle",\n supported_features:1,target_temp_step:1,min_temp:50,max_temp:90,hvac_modes:["off","heat","cool"]}}});
+temperature:zone.setpoint,temperature_unit:"°F",hvac_action:i===0?"heating":"idle",
+ supported_features:1,target_temp_step:1,min_temp:50,max_temp:90,hvac_modes:["off","heat","cool"]}}});
 card.setConfig({equipment_entity:"sensor.synthetic_downstairs_equipment_model"});
 const mockServices=async(domain,service,data)=>{
   if(domain!=="climate"||!states[data.entity_id]) return;
