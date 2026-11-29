@@ -24,6 +24,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .api import Device, Parameter, System, Zone
 from .const import CONF_FETCH_NOTIFICATIONS, DOMAIN, CustomUnits
 from .entity import MyUplinkDeviceEntity, MyUplinkParameterEntity, MyUplinkZoneEntity
+from .equipment_entities import async_setup_equipment_entities
 
 PARALLEL_UPDATES = 0
 
@@ -77,6 +78,9 @@ async def async_setup_entry(
                         )
 
     async_add_entities(entities)
+    await async_setup_equipment_entities(
+        hass, entry, coordinator, async_add_entities
+    )
 
 
 class MyUplinkParameterSensorEntity(MyUplinkParameterEntity, SensorEntity):
