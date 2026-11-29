@@ -35,6 +35,7 @@ from custom_components.myuplink.const import (
 from custom_components.myuplink.entity import MyUplinkParameterEntity
 from custom_components.myuplink.equipment_model import (
     build_equipment_models,
+    get_equipment_parent_id,
     get_zone_climate_bindings,
 )
 from custom_components.myuplink.diagnostics import async_get_config_entry_diagnostics
@@ -822,3 +823,20 @@ class EquipmentModelTests(IsolatedAsyncioTestCase):
         model = build_equipment_models([self._system(left, right)], [definition])[0]
         self.assertEqual(model.parameter_sources[960422][0].id, "synthetic-right")
         self.assertIn("unit_capacity", model.capabilities)
+
+
+class EquipmentParentRelationshipTests(IsolatedAsyncioTestCase):
+    def test_only_uniquely_confirmed_device_membership_creates_parent_link(self):
+        definitions = [
+            {"id": "unit-down", "device_ids": ["synthetic-device-a"]},
+            {"id": "unit-up", "device_ids": ["synthetic-device-b"]},
+        ]
+        self.assertEqual(get_equipment_parent_id("synthetic-device-a", definitions), "unit-down")
+        self.assertIsNone(get_equipment_parent_id("synthetic-unknown", definitions))
+
+    def test_conflicting_equipment_membership_fails_closed(self):
+        definitions = [
+            {"id": "unit-down", "device_ids": ["synthetic-device-a"]},
+            {"id": "unit-up", "device_ids": ["synthetic-device-a"]},
+        ]
+        self.assertIsNone(get_equipment_parent_id("synthetic-device-a", definitions))
