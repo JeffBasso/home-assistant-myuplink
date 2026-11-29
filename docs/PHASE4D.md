@@ -125,3 +125,8 @@ Acceptance tests must cover cold/warm metadata caches, repeated idempotent disco
 - **Dashboard write contract:** the frontend WebSocket editor mechanism is supported by current Core source, but there is no integration-facing public dashboard provisioning API. Prototype the authenticated visual wizard and optimistic conflict handling before promising automatic dashboard edits.
 - **Climate entity migration:** the current Template Climate IDs use a different platform/unique-ID namespace than myUplink zone climates. Stable ID/history adoption across that platform change is not proven; require a recorder/registry migration test before deleting YAML.
 - **Status:** this is an architecture proposal, not approved implementation. No production change, entity migration, dashboard edit, Core restart, equipment write, or API refresh was performed for this review.
+
+
+## Home Assistant handoff application status — 2026-11-29
+
+The authoritative HA file `packages/climatemaster_handoff.md` has not been modified: the connected HA tools can read it but have no approved Markdown write operation for `packages/`. The exact sanitized combined replacement patch is [`docs/patches/climatemaster_handoff_phase4d.patch`](patches/climatemaster_handoff_phase4d.patch). Its original hunk was checked against the current HA file at line 374 and matches exactly; the hunk counts were verified. Apply it through an authorized HA File Editor/Studio Code Server or SSH session, after saving a copy, then verify the result retains the following `## Next architecture decisions` section. Do not apply the older Phase 4C-only patch first. Until applied, the HA handoff update remains pending.
