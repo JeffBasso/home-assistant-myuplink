@@ -192,8 +192,11 @@ class ClimateMasterHvacCardEditor extends HTMLElement {
 const DIAGNOSTIC_GROUPS = {
   "Equipment operation": ["960130", "960422", "960433"],
   "Geothermal loop": ["960442", "960445", "960446", "960447"],
+  "Compressor": [],
   "Air delivery": ["960430"],
   "Domestic hot water": ["800145", "800150", "800148", "800457", "800458", "160142"],
+  "Energy performance": [],
+  "Faults": [],
 };
 const DIAGNOSTIC_NAMES = {
   "960130": "Operating mode", "960422": "Native unit capacity", "960433": "Central blower speed",
@@ -225,7 +228,9 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
           <span>${DIAGNOSTIC_NAMES[id]}</span><b>${current ? (metric.value ?? "—") : "—"} ${this._escape(metric.unit || "")}</b>
           <small>${metric.native ? "Native measurement" : "Unavailable"} · ${current ? "Current" : "Stale / unavailable"}</small></button>`;
       }).join("");
-      return rows ? `<section><h2>${group}</h2><div class="metrics">${rows}</div></section>` : "";
+      return `<section><h2>${group}</h2>${rows
+        ? `<div class="metrics">${rows}</div>`
+        : '<p class="empty">No cached native data available.</p>'}</section>`;
     }).join("");
     this.shadowRoot.innerHTML = `<style>${ClimateMasterDiagnosticsCard.styles}</style><ha-card>
       <header><h1>Equipment diagnostics</h1><span>${fresh ? this._escape(state.state) : "Stale / unavailable"}</span></header>
@@ -246,7 +251,8 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
     h1{font-size:20px;margin:0}h2{font-size:14px;margin:14px 0 6px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     .metric{font:inherit;text-align:left;color:inherit;border:1px solid var(--divider-color,#344653);border-radius:8px;padding:8px;background:var(--secondary-background-color,transparent)}
     .metric span,.metric small{display:block}.metric b{display:block;margin-top:4px}.metric small{font-size:10px;color:var(--secondary-text-color);margin-top:4px}
-    .muted{opacity:.65}footer{font-size:10px;color:var(--secondary-text-color);margin-top:10px}
+    .muted{opacity:.65}.empty{font-size:12px;color:var(--secondary-text-color);margin:4px 0}
+    footer{font-size:10px;color:var(--secondary-text-color);margin-top:10px}
     @media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>`; }
 }
 
