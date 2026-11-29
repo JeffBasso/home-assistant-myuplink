@@ -137,8 +137,8 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         )
         assert hass.states.get(model_id).attributes["zone_entities"] == [native_climate]
         devices = dr.async_get(hass)
-        equipment_device = devices.async_get_device(identifiers={(DOMAIN, "equipment_synthetic_equipment")})
-        thermostat_device = devices.async_get_device(identifiers={(DOMAIN, "synthetic-device")})
+        equipment_device = devices.async_get(registry.async_get(model_id).device_id)
+        thermostat_device = devices.async_get(registry.async_get(native_climate).device_id)
         assert equipment_device is not None and thermostat_device is not None
 
         if environment == "browser":
@@ -193,8 +193,8 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         await hass.async_block_till_done()
         assert hass.states.get(native_climate).state == "heat"
         assert hass.states.get("climate.reference_thermostat").state == "heat"
-        assert devices.async_get_device(identifiers={(DOMAIN, "equipment_synthetic_equipment")}).id == equipment_device.id
-        thermostat_after = devices.async_get_device(identifiers={(DOMAIN, "synthetic-device")})
+        assert devices.async_get(registry.async_get(model_id).device_id).id == equipment_device.id
+        thermostat_after = devices.async_get(registry.async_get(native_climate).device_id)
         assert thermostat_after.id == thermostat_device.id
         assert thermostat_after.via_device_id == equipment_device.id
         if environment == "recorder":
