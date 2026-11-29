@@ -88,6 +88,10 @@ Outstanding gates:
 
 HA integrations natively set up config-entry entity platforms and register devices/entities through the device/entity registries; `DeviceInfo` identifiers and `via_device` can represent verified parent-child relationships. This is a better fit than a standalone automation blueprint for auto-discovered zones and equipment. The current association evidence is insufficient to automatically assign every device, so only ambiguous membership requires user confirmation. References: [integration configuration flows](https://developers.home-assistant.io/docs/configuration_yaml_index/) and [Home Assistant Core myUplink climate source at the candidate](https://github.com/JeffBasso/home-assistant-myuplink/blob/release/1.8.6-beta.1/custom_components/myuplink/climate.py).
 
+### Component boundaries and upstream path
+
+Keep one config entry and OAuth session. The generic myUplink transport, quota scheduler, metadata cache, coordinator, and reusable telemetry entities remain separable, reviewable changes suitable for independent upstream contributions. ClimateMaster-specific capability normalization, association resolution, virtual equipment devices, mode-coordination policy, DHW semantics, and dashboard cards live behind a product adapter in the same installed integration package. This avoids a second integration/auth flow while keeping product assumptions and tests out of generic API changes.
+
 ### Frontend and dashboard deployment
 
 Use **one reusable Lovelace frontend module with a small set of visual-editor cards**, not a dedicated sidebar panel. Proposed cards are equipment operations (mode/fan/humidity/utilization plus dynamic zone rows), individual zone controls, DHW, and diagnostics. They all read the same native entity states and device/equipment membership model. The existing responsive layouts and animation behavior remain the visual acceptance target; Bubble Card may continue to provide popups but is not a backend dependency.
