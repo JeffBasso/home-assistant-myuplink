@@ -49,6 +49,13 @@ class ZoneMember:
     climate_entity_id: str | None
     available: bool
     capabilities: frozenset[str]
+    mode: str | None
+    temperature: float | None
+    humidity: float | None
+    setpoint: float | None
+    heating_setpoint: float | None
+    cooling_setpoint: float | None
+    temperature_unit: str
 
 
 @dataclass(frozen=True)
@@ -177,6 +184,17 @@ def build_equipment_models(
                             and device.zones_fresh
                         ),
                         capabilities=frozenset(zone_caps),
+                        mode=zone.mode,
+                        temperature=zone.temperature,
+                        humidity=zone.indoor_humidity,
+                        setpoint=(
+                            zone.setpoint_heating if zone.mode == "heat"
+                            else zone.setpoint_cooling if zone.mode == "cool"
+                            else zone.setpoint
+                        ),
+                        heating_setpoint=zone.setpoint_heating,
+                        cooling_setpoint=zone.setpoint_cooling,
+                        temperature_unit="°C" if zone.is_celsius else "°F",
                     )
                 )
 
