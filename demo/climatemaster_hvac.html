@@ -30,5 +30,12 @@ zones.forEach((zone,i)=>{states[zone.climate_entity_id]={state:"heat",last_repor
 friendly_name:zone.name,current_temperature:zone.temperature,current_humidity:zone.humidity,
 temperature:zone.setpoint,temperature_unit:"°F",hvac_action:i===0?"heating":"idle"}}});
 card.setConfig({equipment_entity:"sensor.synthetic_downstairs_equipment_model"});
-card.hass={states};
+const mockServices=async(domain,service,data)=>{
+  if(domain!=="climate"||!states[data.entity_id]) return;
+  if(service==="set_temperature") states[data.entity_id].attributes.temperature=data.temperature;
+  if(service==="set_hvac_mode") states[data.entity_id].state=data.hvac_mode;
+  states[data.entity_id].last_updated=states[data.entity_id].last_reported=new Date().toISOString();
+  card.hass={states,callService:mockServices};
+};
+card.hass={states,callService:mockServices};
 </script></body></html>
