@@ -29,7 +29,7 @@ const fresh = new Date().toISOString();
 const climate = (id, temperature, humidity, target, action = "idle", stamp = fresh) => ({
   entity_id: id, state: "heat", last_updated: stamp, last_reported: stamp,
   attributes: { friendly_name: id.split(".").at(-1), current_temperature: temperature,
-    current_humidity: humidity, temperature: target, temperature_unit: "°F", hvac_action: action },
+    current_humidity: humidity, temperature: target, temperature_unit: "°F", hvac_action: action, supported_features: 1,\n    target_temp_step: 0.5, min_temp: 50, max_temp: 90, hvac_modes: ["off", "heat", "cool"] },
 });
 const modelState = (zones, measurements = {}) => ({
   state: "online", last_reported: fresh,
@@ -42,7 +42,7 @@ test("registers one native card picker item and visual editor", () => {
   assert.equal(customCards.filter((item) => item.type === "climatemaster-hvac-card").length, 1);
 });
 
-test("renders five selected climate states read-only", () => {
+test("renders five selected climate states with native per-zone controls", () => {
   const { Card } = loadCard();
   const card = new Card();
   card.setConfig({ name: "Downstairs HVAC", zones: five });
@@ -175,7 +175,7 @@ test("diagnostics card labels native measurements and withholds stale values", (
   assert.match(card.shadowRoot.innerHTML, /Stale \/ unavailable/);
 });
 
-test("domestic hot water card renders native states responsively and read-only", () => {
+test("domestic hot water card renders native states responsively and remains read-only", () => {
   const definitions = new Map();
   class Element { attachShadow() { this.shadowRoot = { innerHTML: "", querySelectorAll: () => [] }; return this.shadowRoot; } }
   const context = vm.createContext({
@@ -216,4 +216,59 @@ test("renders one, three, five, ten and twenty dynamically discovered zones", ()
     assert.equal(rendered.length, count);
     assert.ok(card.shadowRoot.innerHTML.includes(`Synthetic Zone ${count}`));
   }
+});
+
+test("setpoint increment dispatches one native climate service using supported step and bounds", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const calls = [];
+  card.setConfig({ zones: [five[0]] });
+  card.hass = { states: { [five[0]]: climate(five[0], 70, 42, 71) },
+    callService: async (...args) => calls.push(args) };
+  assert.equal(await card._adjustTemperature(five[0], 1), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], "climate");
+  assert.equal(calls[0][1], "set_temperature");
+  assert.deepEqual(calls[0][2], { entity_id: five[0], temperature: 71.5 });
+  assert.ok(card.shadowRoot.innerHTML.includes("Awaiting thermostat update"));
+});
+
+test("zone power changes only the selected climate entity and uses equipment mode when enabling", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const calls = [];
+  card.setConfig({ zones: [five[0]] });
+  const off = { ...climate(five[0], 70, 42, 71), state: "off" };
+  card.hass = { states: { [five[0]]: off }, callService: async (...args) => calls.push(args) };
+  assert.equal(await card._setZoneEnabled(five[0], true, "Heat"), true);
+  assert.deepEqual(calls[0], ["climate", "set_hvac_mode", { entity_id: five[0], hvac_mode: "heat" }]);
+  assert.equal(await card._setZoneEnabled(five[0], false, "heat"), false);
+  assert.equal(calls.length, 1);
+});
+
+test("stale states and duplicate pending requests never dispatch", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const calls = [];
+  card.setConfig({ zones: [five[0]] });
+  card.hass = { states: { [five[0]]: climate(five[0], 70, 42, 71, "idle",
+    "2020-01-01T00:00:00.000Z") }, callService: async (...args) => calls.push(args) };
+  assert.equal(await card._adjustTemperature(five[0], 1), false);
+  assert.equal(calls.length, 0);
+  card.hass = { states: { [five[0]]: climate(five[0], 70, 42, 71) },
+    callService: async (...args) => calls.push(args) };
+  assert.equal(await card._adjustTemperature(five[0], 1), true);
+  assert.equal(await card._adjustTemperature(five[0], 1), false);
+  assert.equal(calls.length, 1);
+});
+
+test("failed native service remains visibly failed and does not claim state changed", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  card.setConfig({ zones: [five[0]] });
+  card.hass = { states: { [five[0]]: climate(five[0], 70, 42, 71) },
+    callService: async () => { throw new Error("mock service failure"); } };
+  assert.equal(await card._adjustTemperature(five[0], 1), false);
+  assert.ok(card.shadowRoot.innerHTML.includes("Command failed"));
+  assert.match(card.shadowRoot.innerHTML, /71°F/);
 });
