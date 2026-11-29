@@ -12,7 +12,7 @@ The application is **not production-ready**. Equipment controls and synchronizat
 
 ## Application demonstration
 
-- [Five-zone desktop and mobile screenshot workflow](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684156) — download artifact `climatemaster-synthetic-screenshots`. Values and equipment states are synthetic.
+- [Five-zone desktop and mobile screenshot workflow](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237997788) — download artifact `climatemaster-synthetic-screenshots`. Values and equipment states are synthetic.
 - [Synthetic browser fixture](demo/climatemaster_hvac.html)
 - [Card setup and behavior guide](docs/CLIMATEMASTER_APPLICATION.md)
 
@@ -41,8 +41,7 @@ The demo shows the downstairs HVAC layout at desktop and portrait-phone widths. 
 - Development branch: `climatemaster-application`
 - Base: `release/1.8.6-beta.1`; original upstream `main` and the release branch remain unchanged.
 - Candidate integration version: `1.8.6-beta.2`
-- Validated implementation checkpoint: `f73ef0a760c930283d1dfa6ae1e258f965eb218e`
-- This review and the latest handoff/reference reconciliation are documentation commits after that checkpoint. Confirm their exact-head CI from the branch Actions list.
+- Validated final review checkpoint: `806aa62408f9ef75a5b995a0eeb0955ef73e6ad8` (the application source was last changed by the implementation checkpoint `f73ef0a760c930283d1dfa6ae1e258f965eb218e`).
 
 Implementation areas changed include:
 - `custom_components/myuplink/equipment_model.py`
@@ -70,7 +69,7 @@ At the exact implementation checkpoint `f73ef0a760c930283d1dfa6ae1e258f965eb218e
 - Browser screenshots: desktop and portrait mobile captured and uploaded.
 - HACS: failed on repository metadata only. The log says Issues are disabled and valid repository topics are missing. This requires owner/admin action; no repository settings were changed.
 
-Workflow links: [Python and frontend tests](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684174), [hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684141), [screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684156), [HACS metadata check](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237684161).
+Workflow links: [Python and frontend tests](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237997783), [hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237997816), [screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237997788), [HACS metadata check](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46237997844).
 
 ## Production readiness and recovery
 
