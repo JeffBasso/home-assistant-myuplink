@@ -13,3 +13,8 @@ See [acceptance matrix](docs/CLIMATEMASTER_ACCEPTANCE_STATUS.md), [roadmap](docs
 ## 2026-11-29 visual design review update
 
 The owner-directed design baseline is documented in [docs/design/HVAC_UI_SPECIFICATION.md](docs/design/HVAC_UI_SPECIFICATION.md). The shared HVAC card is being restored for desktop and phone; Diagnostics and DHW are being brought into the same visual system while preserving data provenance and read-only/capability boundaries. The exact authenticated screenshots and owner acceptance are pending on the new implementation checkpoint. Do not finalize the release candidate before that review. Original reference PNG import is also pending because this GitHub-only session cannot read the local attachment paths.
+
+
+## 2026-11-29 visual acceptance checkpoint
+
+The approved responsive visual restoration is implemented on code SHA [f941700c48bd8ba45b5b5d7192cf19320e219b55](https://github.com/JeffBasso/home-assistant-myuplink/commit/f941700c48bd8ba45b5b5d7192cf19320e219b55) and its authenticated, synthetic Home Assistant evidence is available in the [10-image artifact](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353730/artifacts/15335297838). It covers HVAC, Diagnostics and DHW at desktop/tablet/phone sizes, with five HVAC states; the phone check passed the five-row fit/no-horizontal-scroll assertions. Exact test results and unclassified harness pageerror events are recorded in [HANDOFF.md](HANDOFF.md). Owner visual approval is still required before finalizing the release candidate. The original PNG import to docs/design/references remains pending because the remote GitHub session cannot read the provided local file paths.

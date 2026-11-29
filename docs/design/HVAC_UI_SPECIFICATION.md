@@ -98,7 +98,7 @@ Capture the actual authenticated Home Assistant frontend with synthetic equipmen
 
 Capture each of the three pages at all three sizes. HVAC evidence must visibly cover Heating, Cooling, Idle, Off and Unavailable in a five-zone equipment view, with all five rows visible on the phone where practical. Exercise the native card picker/editor and at least one mocked supported control.
 
-Review no horizontal overflow, clipped labels, overlapping buttons, untappable controls, unsupported writes, optimistic telemetry or browser errors. Mark authenticated screenshots and automated results synthetic. They are not physical equipment acceptance. Owner visual acceptance is a required gate before finalizing the release candidate. Production install, live commands and release remain separate owner gates.
+Review horizontal overflow, clipped labels, overlapping buttons, untappable controls, unsupported writes, optimistic telemetry and traceable browser errors. Record any unclassified Home Assistant harness events separately; do not misattribute them to the application. Mark authenticated screenshots and automated results synthetic. They are not physical equipment acceptance. Owner visual acceptance is a required gate before finalizing the release candidate. Production install, live commands and release remain separate owner gates.
 
 ## 9. Approved source images
 

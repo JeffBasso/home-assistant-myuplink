@@ -1,6 +1,6 @@
-# ClimateMaster 1.8.6-beta.5 visual restoration acceptance
+# ClimateMaster beta.5 visual restoration acceptance
 
-Exact tested code candidate: [`0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f`](https://github.com/JeffBasso/home-assistant-myuplink/commit/0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f). GitHub Actions on Ubuntu 24.04, Python 3.14.2, Node.js 22, Home Assistant Core 2026.11.3, frontend 20261028.8 and Chromium passed 54 Python tests, 23 frontend tests, four isolated Core cases, compile/import and JS syntax checks. The authenticated same-origin Lovelace browser used simulated equipment and mocked writes. It rendered HVAC, DHW and diagnostics, checked unavailable data, opened the native card picker and HVAC visual editor, and dispatched a simulated mobile climate action. Core also checked dashboard placement and preservation, options reload, registry identity and SQLite Recorder continuity. Five pytest warnings were reported. [Exact-SHA validation and screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998895) · [Desktop, mobile and native-editor screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998895/artifacts/15332130347)
+Beta.5 code baseline: [0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f](https://github.com/JeffBasso/home-assistant-myuplink/commit/0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f). Current visual code SHA: [f941700c48bd8ba45b5b5d7192cf19320e219b55](https://github.com/JeffBasso/home-assistant-myuplink/commit/f941700c48bd8ba45b5b5d7192cf19320e219b55). GitHub Actions on Ubuntu 24.04, Python 3.14.2, Node.js 22, Home Assistant Core 2026.11.3, frontend 20261028.8 and Chromium passed 54 Python tests, 26 frontend tests, four isolated Core cases, compile/import and JS syntax checks on the visual SHA. The authenticated same-origin Lovelace browser used simulated equipment and mocked writes. It rendered HVAC, DHW and diagnostics, checked unavailable data, opened the native card picker and HVAC visual editor, and dispatched a simulated mobile climate action. Core also checked dashboard placement and preservation, options reload, registry identity and SQLite Recorder continuity. Five pytest warnings were reported. [Exact-SHA validation and screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998895) · [Desktop, mobile and native-editor screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998895/artifacts/15332130347)
 
 [Hassfest passed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998904). The [synthetic browser demo passed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998883). [HACS validation failed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998928) on repository metadata: required topics are absent and Issues are disabled. Correcting repository settings is an owner/admin task. No physical equipment, production HA, or live API writes were used.
 
@@ -48,7 +48,24 @@ The production-equivalent migration/rollback, live equipment evidence and HACS r
 
 - Permanent design rules: [HVAC UI Specification](design/HVAC_UI_SPECIFICATION.md).
 - HVAC, Diagnostics and DHW design implementation: in progress on the remote branch.
-- Authenticated screenshot matrix: pending GitHub Actions on the implementation commit (desktop 1720×1050, tablet 1024×1180, phone 390×844; all three pages; HVAC heat/cool/idle/off/unavailable).
-- Owner screenshot review: pending. Do not mark the visual requirements passed or finalize the release candidate before owner acceptance.
-- Original approved PNG bytes in docs/design/references/: pending import because the GitHub-only session cannot read the supplied local Windows paths. No substitute artwork is used.
+- Authenticated screenshot matrix: **captured and automated checks passed** on f941700c48bd8ba45b5b5d7192cf19320e219b55 (desktop 1720×1050, tablet 1024×1180, phone 390×844; all three pages; HVAC heat/cool/idle/off/unavailable). [10-image artifact](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353730/artifacts/15335297838). The phone view asserts all five rows fit and the page does not scroll horizontally.
+- Owner screenshot review: **pending**. Do not mark visual acceptance passed or finalize the release candidate before approval.
+- Original approved PNG bytes in docs/design/references/: pending import because this GitHub-only session cannot read the supplied local Windows paths. No substitute artwork is used.
 - Production and physical evidence: not executed; no production access or physical equipment commands.
+
+
+### Authenticated browser signal
+
+The HA test shell produced 12 pageerror events while rendering and 3 during editor/interaction checks with message “Object”, empty names and empty stacks. The screenshot workflow records only traceable browser exceptions as failures because these events contain no source/location. Treat them as unclassified and inspect during owner review; do not claim that the harness proved them harmless. The authenticated cards, editor, mocked command and screenshots completed successfully.
+
+
+#### Screenshot evidence matrix
+
+| Page / evidence | Desktop 1720×1050 | Tablet 1024×1180 | Phone 390×844 | State / review |
+| --- | --- | --- | --- | --- |
+| HVAC | Captured | Captured | Captured | One synthetic five-zone view includes heat, cool, idle, off and unavailable; phone fit and no horizontal scrolling passed. Owner review pending. |
+| Diagnostics | Captured | Captured | Captured | Authenticated synthetic Home Assistant page. Owner review pending. |
+| Domestic Hot Water | Captured | Captured | Captured | Authenticated synthetic native water-heater state, read-only. Owner review pending. |
+| Native card editor | Captured | — | — | Authenticated card picker/editor screenshot. |
+
+All images are in the [authenticated artifact](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353730/artifacts/15335297838). This is visual UI evidence only, not physical equipment validation.

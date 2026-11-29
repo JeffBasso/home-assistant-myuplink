@@ -35,3 +35,8 @@ The synthetic SQLite Recorder and registry continuity test, options reload, dash
 The permanent page and responsive-layout acceptance rules are in [HVAC UI Specification](design/HVAC_UI_SPECIFICATION.md). The GitHub Actions browser harness must capture the authenticated Home Assistant HVAC, Diagnostics and Domestic Hot Water pages at desktop, tablet and phone sizes using synthetic state and mocked commands. Its HVAC view must cover heat, cool, idle, off and unavailable zones. Supply the artifact to the owner for visual acceptance before finalizing the release candidate. These screenshots are synthetic frontend evidence, not physical equipment acceptance.
 
 The exact approved PNG design originals are expected in design/references. Their bytes could not be imported from local Windows attachment paths in the current GitHub-only environment; track this as an asset handoff, not as completed archive evidence.
+
+
+### Completed visual matrix — owner acceptance pending
+
+The authenticated synthetic HA screenshot matrix passed on code SHA f941700c48bd8ba45b5b5d7192cf19320e219b55. All three pages were captured at 1720×1050, 1024×1180 and 390×844; the HVAC page shows five distinct states, and the phone layout passed its fit and horizontal-overflow checks. [Download all 10 screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353730/artifacts/15335297838). The CI harness also emitted unclassified pageerror events without a stack (12 during capture, 3 in editor/interaction checks); this is recorded in [acceptance status](CLIMATEMASTER_ACCEPTANCE_STATUS.md). Do not finalize until the owner reviews the artifact. The exact original PNG imports remain pending as described in [design references](design/references/README.md).

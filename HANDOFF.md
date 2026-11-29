@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated 2026-11-29. Current source candidate **myUplink 1.8.6-beta.5** for Glen Ellyn ClimateMaster.
+Updated 2026-11-29. Current source baseline is **myUplink 1.8.6-beta.5**; the responsive visual restoration is implemented and awaiting owner screenshot acceptance.
 
 ## Repository checkpoint
 
@@ -66,3 +66,14 @@ The new source of truth is [docs/design/HVAC_UI_SPECIFICATION.md](docs/design/HV
 The exact source SHA and authenticated screenshot matrix for this work will be added after GitHub Actions completes. Required evidence: desktop, tablet and phone screenshots of all three authenticated HA views; five HVAC states on one synthetic equipment view; picker/editor and one mocked action. No physical validation is represented. Owner visual acceptance is required before finalizing the next release candidate.
 
 The two supplied original PNGs were not readable from the local Windows paths in this GitHub-only session because the local/browser runtime was unavailable. docs/design/references/README.md records the asset handoff. Import the unchanged originals before claiming that the design reference archive is complete.
+
+
+## Authenticated visual checkpoint — 2026-11-29
+
+- Tested code SHA: [f941700c48bd8ba45b5b5d7192cf19320e219b55](https://github.com/JeffBasso/home-assistant-myuplink/commit/f941700c48bd8ba45b5b5d7192cf19320e219b55). The later documentation checkpoint is separate and does not change tested code.
+- Permanent design authority: [HVAC UI Specification](docs/design/HVAC_UI_SPECIFICATION.md). The HVAC card now has compact desktop/tablet rows and a dedicated portrait layout with stacked current temperature/RH, independent per-zone power, temperature and capability-gated humidity step controls, equipment selection and Heat/Cool controls, state rings, 2-second activity pulse, telemetry-driven fan rotation and native percent utilization gauge. The same dark panel, typography, spacing and availability language is applied to Diagnostics and read-only DHW. Backend/coordinator safety and command path are unchanged.
+- The authenticated HA staging run [46324353730](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353730) passed 54 Python tests, 26 frontend regression tests, four isolated Core cases, compile/import/JavaScript syntax and the authenticated frontend. It captured 10 images in the [screenshot artifact](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353730/artifacts/15335297838): HVAC, Diagnostics and DHW at desktop 1720×1050, tablet 1024×1180 and phone 390×844, plus the native card editor. The phone run verified five zone rows fit and no horizontal page overflow. Writes were mocked; all data was synthetic.
+- The [synthetic browser demo](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353737) and [Hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324359098) passed. The [HACS check](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324359220) still fails for repository topics/Issues settings requiring owner/admin action.
+- The isolated HA frontend emitted 12 pageerror events during page capture and 3 during editor/interaction checks with message “Object” and an empty stack. The test harness could not attribute these events; only traceable browser exceptions fail the test. The page, card picker/editor, screenshots and mocked control completed. Include these unclassified harness signals in owner review rather than labeling them application defects or ignoring them as proven harmless.
+- Owner visual acceptance remains pending. Keep PR #1 draft and do not finalize a release candidate until the owner reviews the screenshots. The two original approved PNG files could not be read from their supplied local Windows paths in this GitHub-only session; [reference asset README](docs/design/references/README.md) tracks the exact file handoff. No substitute images were created.
+- No production Home Assistant, live API write, or physical equipment was accessed. Production and Glen Ellyn acceptance remain unexecuted.
