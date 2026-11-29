@@ -185,3 +185,8 @@ Before production activation:
 The initial Glen Ellyn application includes two geothermal units, their associated iGate zones when membership is confirmed, independent DHW, and shared diagnostics. The three independent basement hydronic thermostats stay in the inventory; do not provision them, add controls/dashboard rows, or implement radiant-over-forced-air priority until the ClimateMaster application is operational and validated. At that future phase, radiant floor heating has priority over basement forced-air heating. The Campton Hills HVAC and predictive-energy project is separate and must not share membership or implementation state.
 
 See `docs/CLIMATEMASTER_ROADMAP.md` for the active sequence, acceptance criteria, phase status and recovery gates.
+
+
+#### Exact candidate verification status
+
+The HVAC frontend source and its regression tests are present at source/test commit `c42e48714926433fc091b27109ec9452d88a1a19`. The tests are committed and the workflow includes Node.js 22 syntax/test steps, in addition to the existing pinned Home Assistant Python test run. In this execution environment, the local process helper failed before starting and the connected GitHub status/Actions-run tools did not return a run for this branch. Therefore no test result is claimed. CI, Python tests, hassfest, rendering, and live freshness checks remain required before production approval.
