@@ -197,3 +197,21 @@ test("domestic hot water card renders native states responsively and read-only",
   assert.match(card.shadowRoot.innerHTML, /Read only/);
   assert.doesNotMatch(source, /callService\s*\(/);
 });
+
+
+test("renders one, three, five, ten and twenty dynamically discovered zones", () => {
+  const { Card } = loadCard();
+  for (const count of [1, 3, 5, 10, 20]) {
+    const card = new Card();
+    const zones = Array.from({ length: count }, (_, index) => ({
+      key: `synthetic:${index}`, name: `Synthetic Zone ${index + 1}`,
+      climate_entity_id: null, available: true, mode: "off",
+      temperature: 68, humidity: 40, setpoint: 70, temperature_unit: "°F",
+    }));
+    card.setConfig({ equipment_entity: "sensor.synthetic_model" });
+    card.hass = { states: { "sensor.synthetic_model": modelState(zones) } };
+    const rendered = card.shadowRoot.innerHTML.match(/class="zone /g) || [];
+    assert.equal(rendered.length, count);
+    assert.ok(card.shadowRoot.innerHTML.includes(`Synthetic Zone ${count}`));
+  }
+});
