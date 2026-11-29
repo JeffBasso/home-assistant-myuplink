@@ -2,7 +2,7 @@ name: Phase 4 development validation
 
 on:
   push:
-    branches: [phase4-candidate, 'release/**']
+    branches: [phase4-candidate, 'release/**', climatemaster-application']
   pull_request:
     branches: [main]
   workflow_dispatch:
