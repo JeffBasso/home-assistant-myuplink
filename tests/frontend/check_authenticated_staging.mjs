@@ -69,7 +69,8 @@ try {
         for (const name of ["ClimateMaster HVAC", "ClimateMaster Diagnostics", "ClimateMaster Domestic Hot Water"]) {
           await picker.getByText(name, { exact: true }).waitFor({ timeout: 10000 });
         }
-        await picker.getByText("ClimateMaster HVAC", { exact: true }).click();
+        await picker.getByText("ClimateMaster HVAC", { exact: true })
+          .locator("xpath=preceding-sibling::div[@class='overlay'][1]").click({ timeout: 10000 });
         await page.locator("climatemaster-hvac-card-editor ha-form").waitFor({ timeout: 10000 });
         await page.screenshot({ path: `${output}/native-card-editor.png`, fullPage: true });
       }
