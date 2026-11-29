@@ -1,11 +1,15 @@
 """Isolated Home Assistant Core acceptance with simulated myUplink equipment."""
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 import json
 import os
 from pathlib import Path
+from functools import partial
 from unittest.mock import AsyncMock, patch
 
+from homeassistant.components.recorder import get_instance
+from homeassistant.components.recorder.history import state_changes_during_period
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
@@ -28,7 +32,9 @@ def hass_config_dir(hass_tmp_config_dir):
 @pytest.mark.parametrize("with_frontend", [False, True])
 async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_token, hass_ws_client, with_frontend):
     """Load the real integration, call climate service and complete a zone binding."""
+    started_at = datetime.now(UTC) - timedelta(seconds=1)
     if with_frontend:
+        assert await async_setup_component(hass, "recorder", {"recorder": {"commit_interval": 0}})
         assert await async_setup_component(hass, "frontend", {})
         from homeassistant.components.onboarding import DOMAIN as ONBOARDING_DOMAIN
 
@@ -51,6 +57,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         },
     )
     entry.add_to_hass(hass)
+    prior_options = dict(entry.options)
 
     async def get_systems(api, _deadline=None):
         system = System({"systemId": "synthetic-system", "name": "Test"}, api)
@@ -82,6 +89,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
     with (
         patch("custom_components.myuplink.config_entry_oauth2_flow.async_get_config_entry_implementation", new_callable=AsyncMock),
         patch("custom_components.myuplink.AsyncConfigEntryAuth.async_get_access_token", new_callable=AsyncMock),
+        patch("custom_components.myuplink.AsyncConfigEntryAuth.request", new_callable=AsyncMock, side_effect=AssertionError("Unexpected myUplink network request")),
         patch.object(MyUplink, "get_systems", get_systems),
         patch.object(MyUplink, "patch_zone_property", new_callable=AsyncMock, return_value=True) as write,
     ):
@@ -116,6 +124,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         fresh[0].devices[0].zones[0].raw_data["mode"] = "cool"
         coordinator.async_set_updated_data(fresh)
         assert hass.states.get(native_climate).state == "cool"
+        assert hass.states.get(native_climate).attributes["equipment_mode_request"]["status"] == "confirmed"
         model_id = registry.async_get_entity_id(
             "sensor", DOMAIN, "myuplink_equipment_synthetic_equipment_model"
         )
@@ -160,6 +169,19 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         native_after_mapping = hass.states.get(native_climate)
         assert native_after_mapping is None or native_after_mapping.state == "unavailable"
         assert hass.states.get("climate.reference_thermostat").state == "heat"
+
+        hass.config_entries.async_update_entry(entry, options=prior_options)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert hass.states.get(native_climate).state == "heat"
+        assert hass.states.get("climate.reference_thermostat").state == "heat"
+        if with_frontend:
+            await get_instance(hass).async_block_till_done()
+            history = await hass.async_add_executor_job(partial(
+                state_changes_during_period, hass, started_at, entity_id=native_climate
+            ))
+            states = [state.state for state in history[native_climate]]
+            assert "cool" in states and states[-1] == "heat"
         assert await hass.config_entries.async_unload(entry.entry_id)
         inactive_model = hass.states.get(model_id)
         assert inactive_model is None or inactive_model.state == "unavailable"
