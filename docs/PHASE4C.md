@@ -6,7 +6,7 @@
 - Upstream: [jaroschek/home-assistant-myuplink](https://github.com/jaroschek/home-assistant-myuplink)
 - Fork relationship and MIT license were verified through GitHub on 2026-11-28.
 - Fork main points to upstream release tag 1.8.5, commit 490085d5d2c31765662e0ddd6394936898e35036.
-- Candidate branch: phase4-candidate, created from main. At this checkpoint it contains no candidate code.
+- Candidate branch: `phase4-candidate`, based on `main`. Current tested candidate commit: `dfdea2279895dc48c0019511cf145bf6f4c1f6d2`. Keep `main` unchanged as the upstream 1.8.5 baseline.
 - Do not rebase or force-push main; preserve it as the original upstream 1.8.5 baseline.
 
 ## Production separation
@@ -15,7 +15,7 @@ Production remains on the known-working, locally patched myUplink 1.8.5 and was 
 
 The staged Phase 4 component copies are on the Home Assistant host under custom_components/myuplink/*.phase4-candidate.bak. Staged tests and a portable validator are in packages/climatemaster_phase4_tests.py.staged and packages/climatemaster_phase4_validate.py.staged. These are read-only staging locations, not release files.
 
-The staged API source contains five production-specific device identifiers for Smart Home Zones. This fork is public. Do not upload those values or sanitized source that silently changes zone behavior and then call it production-equivalent. Resolve the allowlist representation before committing that code. Synthetic IDs may be used only in tests and fixtures.
+The public candidate contains no production-specific device identifiers. Smart Home Zones selection is local config-entry data. Automated fixtures use synthetic identifiers only. Production remains on the separately preserved known-working 1.8.5 patch set and was not changed.
 
 ## Development and tests
 
@@ -41,7 +41,7 @@ The existing hassfest workflow passed for commit 2935225261c0bda4686aa52a72a893a
 ## Installation, activation and rollback gate
 
 Do not install or activate a candidate in production before the pre-activation checks pass and the owner approves production activation. Keep the existing HA backup files and known-working patched 1.8.5 intact. A candidate rollback must restore the exact pre-activation component backup and use a separately approved Core restart only if the integration requires it. Do not use a full Home Assistant restore to undo only an integration file change.
-## Public-fork allowlist review — proposed, not implemented
+## Historical allowlist review — superseded by the candidate implementation
 
 Read-only inspection of the staged candidate source found a production-specific set of five device identifiers in api.py. MyUplink.get_zones requests Smart Home Zones only when the global CONF_ENABLE_SMART_HOME_ZONE option is true and the device ID belongs to that set. The production IDs are not included in this repository.
 
@@ -109,3 +109,47 @@ The mandatory HA handoff has not been reconciled because connected HA tools expo
 ## CI evidence for current documentation checkpoint — 2026-11-28
 
 Push workflows were queried for branch-head commit `7cc1091f07e3658e7cdf9653dca33fd7bbd8b8b9`. The Phase 4 development validation workflow run `46213372970` completed successfully; it compiles and imports the integration files currently present on the branch, which are still the upstream 1.8.5 baseline. It does not exercise the staged candidate source or the staged regression tests. Hassfest run `46213372954` passed. HACS run `46213372978` failed, consistent with the fork metadata/settings limitation already documented. These are observed workflow results; no candidate test or release criteria have passed.
+
+
+## Phase 4C current checkpoint — 2026-11-29 (authoritative status)
+
+This section supersedes earlier Phase 4C text in this file that described fork access, device selection, CI, authorization fixes, or regression tests as pending. Earlier dated entries remain historical observations.
+
+### Architecture and migration
+
+- Approved for candidate development: Smart Home Zones device eligibility is an explicit multi-select config-entry option, in addition to the existing global enable option. Choices use already-cached coordinator equipment records and make no API request.
+- Device identifiers are stored only in the local Home Assistant config entry. No production IDs are in this public repository; tests use synthetic IDs.
+- Existing entries without the new option are distinguishable as “Not configured (migration required).” Both unconfigured and explicitly empty selections fail closed to zero zone requests. The global toggle also suppresses calls without erasing selection. Previously selected IDs remain in the selector when absent from current coordinator data.
+- Migration is not automatic and has not been run in production. Keep the current downstairs-only behavior by explicitly choosing the five supported downstairs devices during a separately approved production migration, verifying the resulting list, and then activating the reviewed candidate. Do not enable upstairs Smart Home Zones before its firmware upgrade.
+- Capability discovery may later recommend devices; it must not silently add selections.
+
+### Candidate implementation and authorization
+
+Candidate source, tests and CI changes are committed on `phase4-candidate`. The current tested candidate SHA is `dfdea2279895dc48c0019511cf145bf6f4c1f6d2`; it is a development candidate, not a production release.
+
+- Cached subscription authorization is invalidated on relevant HTTP 401/403 responses from subscription lookup or equipment write responses.
+- Parameter writes and Smart Home Zone writes use the same fresh authorization gate, including a dispatch-time check after any quota wait.
+- The existing explicit `writable_without_subscription` behavior is preserved. No stale, unknown or expired subscription grant authorizes a subscription-gated write.
+- HTTP GET requests may retry rate limits under the existing server-header-aware policy. Equipment write requests remain single-attempt; no blind retries were added.
+- Candidate defaults retain the 600-second telemetry interval, firmware metadata caching, notifications disabled, and existing entity identities. Production options were not changed.
+
+### Regression and CI results
+
+The workflow `.github/workflows/phase4-validation.yaml` now compiles and imports the candidate, then runs `python -m unittest discover -s tests -v` under Python 3.14.2 with Home Assistant Core 2026.11.3. It prints the candidate SHA to tie results to the tested source.
+
+- Candidate validation run [46224720441](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46224720441), exact SHA `dfdea2279895dc48c0019511cf145bf6f4c1f6d2`: passed, 34 tests in 0.081 seconds. Coverage includes selection/migration, request counts, cache expiry/invalidation, optional and partial failures, 401/403/429 classification, write dispatch/no-retry behavior, quota reservation/priority, concurrency, cancellation, entity freshness and unload lifecycle.
+- Hassfest run [46224720488](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46224720488), same SHA: passed.
+- HACS run [46224720449](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46224720449), same SHA: failed only repository metadata checks: no valid repository topics and GitHub Issues disabled. No admin setting was changed. This is not an application regression result.
+- The initial candidate run failed four test assertions/setup errors; the follow-up fixes were test-fixture/schema assertion corrections. The final 34-test run passes. No production defect was diagnosed from those initial harness errors.
+
+### Development and recovery
+
+- Development fork: [JeffBasso/home-assistant-myuplink](https://github.com/JeffBasso/home-assistant-myuplink), upstream [jaroschek/home-assistant-myuplink](https://github.com/jaroschek/home-assistant-myuplink). `main` remains the immutable upstream 1.8.5 baseline; use `phase4-candidate` for review.
+- Local process execution remains unavailable in this Codex environment, so GitHub Actions is the verified isolated test runner. No credentials, tokens, live config, or diagnostic snapshots are stored in CI.
+- No versioned development release is tagged yet. Do not install via HACS while its metadata check is failing. For review, inspect the exact candidate SHA and diff. For any later approved manual activation, back up the currently installed patched integration and options, validate the selected downstairs IDs and configuration, install only the reviewed SHA, then use the separately approved Core restart. Keep the backup until live verification finishes.
+- Rollback: restore the exact pre-activation integration files and config-entry options from the verified backup; validate config; perform a Core restart only with separate approval. Do not restore a full Home Assistant backup to undo only this custom integration.
+- Production activation gate remains closed: this assignment did not activate candidate code, change HA options, restart Core, or issue equipment commands.
+
+### Home Assistant handoff status
+
+The connected Home Assistant tools can read `packages/climatemaster_handoff.md`, but no approved tool can edit Markdown under `packages/`. No filesystem restriction was bypassed. The exact sanitized patch is supplied at `docs/patches/climatemaster_handoff_phase4c.patch` for application by an authorized editor. Until it is applied, the HA handoff reconciliation is pending; this repository document does not substitute for it.
