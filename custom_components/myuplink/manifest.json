@@ -5,9 +5,7 @@
     "@jaroschek"
   ],
   "config_flow": true,
-  "dependencies": [
-    "application_credentials"
-  ],
+  "dependencies": ["application_credentials", "http"],
   "documentation": "https://github.com/jaroschek/home-assistant-myuplink",
   "homekit": {},
   "iot_class": "cloud_polling",
