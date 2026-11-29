@@ -258,8 +258,7 @@ class SelectionAndRefreshTests(IsolatedAsyncioTestCase):
             for key in schema.schema
             if getattr(key, "schema", None) == CONF_SMART_HOME_ZONE_DEVICE_IDS
         )
-        selector_config = schema.schema[field]
-        select_config = selector_config.get("select", selector_config)
+        select_config = schema.schema[field].config
         self.assertEqual(select_config["options"], choices)
         self.assertTrue(select_config["multiple"])
 
@@ -353,6 +352,7 @@ class SelectionAndRefreshTests(IsolatedAsyncioTestCase):
         )
         entity = object.__new__(MyUplinkParameterEntity)
         entity.coordinator = SimpleNamespace(last_update_success=True)
+        entity._parameter_fresh = True
         entity._device = device
         self.assertFalse(entity.available)
 
