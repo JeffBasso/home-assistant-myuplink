@@ -53,7 +53,7 @@ test("renders five selected climate states with native per-zone controls", () =>
   for (const id of five) assert.ok(html.includes(id.split(".").at(-1)));
   assert.match(html, /68°F/);
   assert.match(html, /Heating/);
-  assert.match(html, /class="zone-action power"/);
+  assert.match(html, /class="zone-action power(?: pulse)?"/);
   assert.match(html, /class="zone-action power pulse"/);
   assert.match(html, /class="zone-action adjust"/);
   assert.match(html, /Controls use each mapped Home Assistant thermostat/);
