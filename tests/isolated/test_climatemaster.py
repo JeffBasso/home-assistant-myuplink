@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -21,8 +22,11 @@ def hass_config_dir(hass_tmp_config_dir):
     return hass_tmp_config_dir
 
 
-async def test_entry_modes_and_equipment_options(hass):
+@pytest.mark.parametrize("with_frontend", [False, True])
+async def test_entry_modes_and_equipment_options(hass, with_frontend):
     """Load the real integration, call climate service and complete a zone binding."""
+    if with_frontend:
+        assert await async_setup_component(hass, "frontend", {})
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=1,
@@ -75,6 +79,7 @@ async def test_entry_modes_and_equipment_options(hass):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert entry.state is ConfigEntryState.LOADED
+        assert bool(hass.data.get("myuplink_climatemaster_card_registered")) is with_frontend
         registry = er.async_get(hass)
         native_climate = registry.async_get_entity_id(
             "climate", DOMAIN, "myuplink_synthetic-device_1_thermostat"
