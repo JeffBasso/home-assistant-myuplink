@@ -38,13 +38,15 @@ No screenshot represents live Glen Ellyn equipment. There is no isolated HA UI d
 
 - Repository: [JeffBasso/home-assistant-myuplink](https://github.com/JeffBasso/home-assistant-myuplink)
 - Branch: climatemaster-application
-- Workflow documentation cherry-pick: 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12 (source commit f894c422461fc0138e90935ebb1d30dd3be40cec).\n- Session close record: d3edbf8db81ce57456c6e154f1033d19fb51292e (HANDOFF.md, DOCUMENTATION_INDEX.md and this review updated).
+- Workflow documentation cherry-pick: 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12 (source commit f894c422461fc0138e90935ebb1d30dd3be40cec).
+- Session close record: d3edbf8db81ce57456c6e154f1033d19fb51292e (HANDOFF.md, DOCUMENTATION_INDEX.md and this review updated).
+- Review checkpoint correction: cca69115c20e97ee2f7fd8f14e0799b94d3250fd.
 - Implementation candidate: manifest 1.8.6-beta.3; tested source checkpoint d61e4a302beba19d088e2b348ae8ed0654973106. No GitHub Release or tag was published.
 - The remote-only status cannot report local dirty/unpushed files. Local shell could not start, so reconcile the actual checkout before editing further.
 
 ## Validation
 
-At branch head 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12, Actions reports:
+At documentation-only commit cca69115c20e97ee2f7fd8f14e0799b94d3250fd, Actions reports:
 
 - Python: 40 passed; frontend: 17 passed (57 explicit tests total).
 - Compile/import and JavaScript syntax: passed.
