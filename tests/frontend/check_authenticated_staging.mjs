@@ -49,10 +49,10 @@ try {
         assert.equal(await hvac.locator(`.zone.${state}`).count(), 1, `Missing ${state} state`);
       }
       if (layout === "phone") {
-        const fit = await page.evaluate(() => ({
+        const fit = await hvac.evaluate((element) => ({
           width: window.innerWidth,
           documentWidth: document.documentElement.scrollWidth,
-          lastZoneBottom: document.querySelector("climatemaster-hvac-card")?.shadowRoot?.querySelector(".zone:last-child")?.getBoundingClientRect().bottom,
+          lastZoneBottom: element.shadowRoot?.querySelector(".zone:last-child")?.getBoundingClientRect().bottom,
         }));
         assert.ok(fit.documentWidth <= fit.width, `Horizontal overflow: ${JSON.stringify(fit)}`);
         assert.ok(fit.lastZoneBottom <= height, `Five zones do not fit in the phone viewport: ${JSON.stringify(fit)}`);
