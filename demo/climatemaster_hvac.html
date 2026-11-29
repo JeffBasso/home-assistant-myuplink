@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClimateMaster demo · simulated data</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px;background:#061019;color:#edf4f7;font:16px system-ui,sans-serif}
+main{max-width:1140px;margin:auto}.demo-label{font-size:12px;color:#f4bd66;text-transform:uppercase;letter-spacing:.12em;margin:0 0 10px}
+climatemaster-hvac-card{display:block;--primary-text-color:#edf4f7;--secondary-text-color:#aebac2;--divider-color:#33444f;--card-background-color:#101d27;--secondary-background-color:#15232d}
+ha-card{display:block;border:1px solid #253742;border-radius:16px}
+ha-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px}
+@media(max-width:600px){body{padding:10px}}
+</style>
+<script>customElements.define("ha-icon",class extends HTMLElement{connectedCallback(){this.textContent=(this.getAttribute("icon")||"").includes("fan")?"✣":"⌂";}});</script>
+<script type="module" src="../custom_components/myuplink/frontend/climatemaster_hvac_card.js"></script>
+</head><body><main><p class="demo-label">Synthetic demonstration · no live equipment data</p>
+<climatemaster-hvac-card id="card"></climatemaster-hvac-card></main>
+<script>
+const card=document.querySelector("#card");
+const stamp=new Date().toISOString();
+const zones=Array.from({length:5},(_,i)=>({key:`synthetic-igtate:${i+1}`,zone_id:String(i+1),
+device_id:"synthetic-igtate",name:["Living Room","Kitchen","Master Bedroom","Office","Basement"][i],
+climate_entity_id:`climate.synthetic_zone_${i+1}`,available:true,mode:"heat",
+temperature:70+i*.3,humidity:41+i,setpoint:71,heating_setpoint:71,cooling_setpoint:75,temperature_unit:"°F"}));
+const states={"sensor.synthetic_downstairs_equipment_model":{state:"online",last_reported:stamp,
+attributes:{equipment_name:"Downstairs HVAC",zones,measurements:{
+"960130":{value:"Heat",unit:"",native:true,fresh:true},
+"960422":{value:42,unit:"%",native:true,fresh:true},
+"960433":{value:730,unit:"rpm",native:true,fresh:true}}}}};
+zones.forEach((zone,i)=>{states[zone.climate_entity_id]={state:"heat",last_reported:stamp,attributes:{
+friendly_name:zone.name,current_temperature:zone.temperature,current_humidity:zone.humidity,
+temperature:zone.setpoint,temperature_unit:"°F",hvac_action:i===0?"heating":"idle"}}});
+card.setConfig({equipment_entity:"sensor.synthetic_downstairs_equipment_model"});
+card.hass={states};
+</script></body></html>
