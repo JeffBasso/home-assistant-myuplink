@@ -12,7 +12,7 @@ from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.history import state_changes_during_period
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.recorder import async_initialize_recorder
 from homeassistant.setup import async_setup_component
 import pytest
@@ -136,6 +136,10 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
             "sensor", DOMAIN, "myuplink_equipment_synthetic_equipment_model"
         )
         assert hass.states.get(model_id).attributes["zone_entities"] == [native_climate]
+        devices = dr.async_get(hass)
+        equipment_device = devices.async_get_device(identifiers={(DOMAIN, "equipment_synthetic_equipment")})
+        thermostat_device = devices.async_get_device(identifiers={(DOMAIN, "synthetic-device")})
+        assert equipment_device is not None and thermostat_device is not None
 
         if environment == "browser":
             write.reset_mock()
@@ -177,7 +181,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         assert model_id is not None
         assert hass.states.get(model_id).state == "online"
         inventory = hass.states.get(model_id).attributes["capability_inventory"]
-        assert inventory["known_zone_modes"]["synthetic-device:1"] == ["cool", "heat", "off"]
+        assert inventory["known_zone_modes"]["synthetic-device:1"] == ("cool", "heat", "off")
         assert not hass.states.get(model_id).attributes["zones"][0]["mode_capabilities"]["writable"]
         native_after_mapping = hass.states.get(native_climate)
         assert native_after_mapping is None or native_after_mapping.state == "unavailable"
@@ -189,6 +193,10 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         await hass.async_block_till_done()
         assert hass.states.get(native_climate).state == "heat"
         assert hass.states.get("climate.reference_thermostat").state == "heat"
+        assert devices.async_get_device(identifiers={(DOMAIN, "equipment_synthetic_equipment")}).id == equipment_device.id
+        thermostat_after = devices.async_get_device(identifiers={(DOMAIN, "synthetic-device")})
+        assert thermostat_after.id == thermostat_device.id
+        assert thermostat_after.via_device_id == equipment_device.id
         if environment == "recorder":
             await get_instance(hass).async_block_till_done()
             history = await hass.async_add_executor_job(partial(
