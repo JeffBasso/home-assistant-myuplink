@@ -13,6 +13,7 @@ from homeassistant.components.recorder.history import state_changes_during_perio
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.recorder import async_initialize_recorder
 from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -34,6 +35,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
     """Load the real integration, call climate service and complete a zone binding."""
     started_at = datetime.now(UTC) - timedelta(seconds=1)
     if with_frontend:
+        async_initialize_recorder(hass)
         assert await async_setup_component(hass, "recorder", {"recorder": {"commit_interval": 0}})
         assert await async_setup_component(hass, "frontend", {})
         from homeassistant.components.onboarding import DOMAIN as ONBOARDING_DOMAIN
