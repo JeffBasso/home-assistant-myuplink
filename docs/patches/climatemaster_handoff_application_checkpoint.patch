@@ -13,7 +13,7 @@
 +- `custom_components/myuplink/frontend.py` asynchronously serves and loads the integration-shipped card.
 +- `custom_components/myuplink/frontend/climatemaster_hvac_card.js` registers `custom:climatemaster-hvac-card` in the Home Assistant card picker and provides a visual configuration editor. It reads HA state only; it sends no myUplink requests and no service calls.
 +- It displays selected thermostat room temperature, relative humidity, current native target, HVAC mode and actual `hvac_action`, with optional equipment availability, operating mode, fan telemetry, and native unit capacity. Utilization is rendered only for a fresh value whose native unit is percent. Missing or stale data is not displayed as live. Row selection opens native More Info. The initial card is read-only, compact and responsive, including mobile layout and reduced-motion support.
-+- `tests/frontend/climatemaster_hvac_card.test.mjs` covers picker registration, five-zone rendering, stale readings, percent-only utilization and read-only behavior. CI adds Node syntax and card test steps; results must be verified on the exact candidate commit before release.
++- `tests/frontend/climatemaster_hvac_card.test.mjs` covers picker registration, five-zone rendering, stale readings, percent-only utilization and read-only behavior. CI adds Node syntax and card test steps. Source/test checkpoint is `c42e48714926433fc091b27109ec9452d88a1a19`; its workflow result is not exposed by the current connected Actions/status tools, and local process startup failed before execution. No pass is claimed; verify CI on this exact or a later reviewed commit before release.
 +
 +### Equipment membership and limitations
 +
