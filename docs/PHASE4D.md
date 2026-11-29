@@ -190,3 +190,20 @@ See `docs/CLIMATEMASTER_ROADMAP.md` for the active sequence, acceptance criteria
 #### Exact candidate verification status
 
 The HVAC frontend source and its regression tests are present at source/test commit `c42e48714926433fc091b27109ec9452d88a1a19`. The tests are committed and the workflow includes Node.js 22 syntax/test steps, in addition to the existing pinned Home Assistant Python test run. In this execution environment, the local process helper failed before starting and the connected GitHub status/Actions-run tools did not return a run for this branch. Therefore no test result is claimed. CI, Python tests, hassfest, rendering, and live freshness checks remain required before production approval.
+
+
+## Overnight application implementation checkpoint — 2026-11-29
+
+**Development-only.** The application work is on `climatemaster-application`, from `release/1.8.6-beta.1`, with manifest version `1.8.6-beta.2`. Production remains on patched myUplink 1.8.5 and was not modified or restarted. No physical equipment commands were sent.
+
+Implemented:
+- Local equipment-group options and confirmation of native device/zone bindings, built from cached coordinator data only.
+- HVAC Equipment Device summary and native measurement entities, including unit capacity, operating mode, fan telemetry, loop values and differential (calculated). Ambiguous point ownership is hidden until explicitly resolved.
+- Dynamic read-only HVAC card, grouped diagnostics card, and read-only domestic hot water card, each with a card-picker entry and visual editor. Existing Template Climate IDs remain untouched.
+- Synthetic frontend tests for zone counts 1/3/5/10/20, stale data, equipment readings, and DHW/diagnostic rendering.
+- Synthetic browser fixture and desktop/mobile Playwright screenshot workflow. The screenshot job passed for commit `bf8e4032048ba35fe499f730995f265f997b549b` and saved artifact `climatemaster-synthetic-screenshots` in [Actions run 46236831943](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46236831943).
+
+A regression identified by the first model tests was fixed: capabilities now require a fresh unambiguous source, rather than being advertised merely because a duplicated point appeared on selected devices. Current candidate commit is `9ca3a0ec8930d30af6683e90ac2060a32d296ee9`. On that exact commit, Python regression, JS syntax/tests, hassfest and screenshot CI were running at this documentation checkpoint; check GitHub Actions before relying on the release. HACS currently fails due to repository topics/issues metadata, an owner-admin setting, not integration code.
+
+Not yet implemented/verified: live installation, physical membership validation for every unit, automatic association without explicit confirmation, safe Template Climate recorder/unique-ID migration, writable HVAC synchronization path, command acknowledgment and loop protection, DHW target propagation, full diagnostic telemetry mapping, and dashboard deployment wizard. No Home Assistant internal dashboard storage is edited. The actual `packages/climatemaster_handoff.md` remains pending application of the sanitized patch through an authorized HA file editor; it has not been read back as modified.
+
