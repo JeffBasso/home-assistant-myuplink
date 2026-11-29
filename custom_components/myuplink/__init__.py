@@ -20,6 +20,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api import AsyncConfigEntryAuth, MyUplink
 from .const import DEFAULT_SCAN_INTERVAL, PLATFORMS, SCOPES
+from .frontend import async_register_frontend
 from .services import async_setup_services, async_unload_services
 
 _LOGGER = logging.getLogger(__name__)
@@ -54,6 +55,7 @@ def _create_update_method(api: MyUplink):
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up myUplink from a config entry."""
+    await async_register_frontend(hass)
     implementation = (
         await config_entry_oauth2_flow.async_get_config_entry_implementation(
             hass, entry
