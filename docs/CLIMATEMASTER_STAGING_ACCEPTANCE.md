@@ -24,3 +24,8 @@ The CI instance is disposable Home Assistant Core with a temporary configuration
 3. Verify a file-level backup of the complete existing integration and a protected copy of options. Keep the Template Climate entities, dashboards, 600-second polling interval and existing firmware/notification options. Verify the production entity and Recorder baseline.
 4. Install the exact reviewed source and validate configuration. Restart only if explicitly approved. Observe normal refreshes and compare IDs, availability and history. Do not issue test commands during passive checks.
 5. If acceptance fails, restore the backed-up integration and options, revalidate and obtain restart approval. Verify the previous version and baseline above.
+
+
+## Deferred production-equivalent migration acceptance
+
+The synthetic SQLite Recorder and registry continuity test, options reload, dashboard preservation and rollback are sufficient for the current remote development phase. Production-equivalent migration and previous integration file restoration remain deferred acceptance requirements, not blockers to continued implementation or beta.5 review. When owner-authorized staging data becomes available, execute the procedure above and preserve existing Template Climate entities until continuity is demonstrated.

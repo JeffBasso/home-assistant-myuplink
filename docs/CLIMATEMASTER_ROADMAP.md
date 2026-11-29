@@ -97,20 +97,39 @@ Beta 3 release notes are in `docs/releases/1.8.6-beta.3.md`. It is a development
 
 The daily-review runs [validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991692), [Hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991690), [screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991682), and [HACS](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991705) checked out `23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12`. The application branch through `79365a913412b4f8cd34b81a83d3bdf74fbfb361` adds documentation only after that SHA. Isolated Home Assistant acceptance remains pending. The next development milestones are CI-hosted isolated acceptance and mocked equipment synchronization, followed by capability validation and further regression coverage.
 
-## Beta.4 development status
+## Beta.5 remote development priority review — 2026-11-29
 
-The [remote development branch](https://github.com/JeffBasso/home-assistant-myuplink/tree/engineering/climatemaster-remote-development) starts from `79365a913412b4f8cd34b81a83d3bdf74fbfb361`. See the [current handoff](../HANDOFF.md) for the tested SHA, workflow results and requirements that still need evidence.
+This current status supersedes the Beta.4 table below while retaining its architectural rationale. Candidate source is [`0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f`](https://github.com/JeffBasso/home-assistant-myuplink/commit/0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f). See the [acceptance matrix](CLIMATEMASTER_ACCEPTANCE_STATUS.md) for the complete evidence and deferred acceptance list.
 
-| Phase | Implemented and exercised | Remaining gate |
-|---|---|---|
-| Application validation | Isolated Core loads headless and with frontend, exercises the options flow and verifies mapped and integration-owned entity behavior. Separate browser fixtures verify card rendering and interaction at desktop and mobile sizes. | Authenticated end-to-end rendering and editor acceptance in a representative HA dashboard. |
-| Equipment synchronization | Native climates in uniquely associated groups initiate Heat/Cool dispatch. Per-equipment serialization, existing throttling, expected-state confirmation, stale-state and partial-failure handling are regression tested. | Owner confirms native memberships, external-climate write ownership and any later physical command test. Upstairs Smart Home Zones stays firmware-gated. |
-| HVAC controls | Standalone and equipment cards expose fresh supported mode and temperature actions, and fan/humidity for native HA capabilities. | Validate the actual myUplink fan/humidity commands and data, and native temperature-step metadata before exposing those myUplink controls. |
-| DHW | Native Water Heater points tolerate sparse state. Advertised mode and bounded target actions are simulated. | Verify shared target propagation, owning device and whether native states distinguish heat pump and resistance heating. ClimateMaster card remains read-only. |
-| Diagnostics | Matching known loop-temperature units and finite fresh values produce an explicitly calculated differential with provenance. | Supply verified compressor, energy and fault point mappings. Efficiency requires reliable thermal and electrical inputs. |
-| Dashboard placement | Standard editor supports dedicated dashboards, existing views and individual placement. Isolated Core exercises dashboard persistence and unrelated-view preservation. | Authenticated HA editor acceptance for the final layouts. |
-| Migration and release | Draft beta.4 includes scoped staging, backup and rollback. A synthetic registry test checks stable IDs through options reload and integration unload. | Prove production-equivalent Recorder continuity in an approved staging copy, resolve HACS metadata and obtain release or activation approvals. |
+| # | Implementation priority | Current result |
+|---:|---|---|
+| 1 | Isolated application/configuration/authenticated UI | Passed in isolated Core and authenticated synthetic HA frontend. |
+| 2 | Equipment discovery, association and capabilities | Stable identity, explicit correction, durable capability inventory and independent freshness are implemented. Automatic cross-device proposals await reliable API/owner metadata. |
+| 3 | Equipment mode synchronization | Supported HA-initiated Heat/Cool coordination, acknowledgment and recovery pass simulated regressions. External physical/app attribution and equipment-wide Off remain deferred. |
+| 4 | HVAC controls | Standalone/grouped mode and setpoint controls are native-capability gated. Physical fan/humidity write support awaits verified source metadata. |
+| 5 | DHW | Sparse-state and advertised native capabilities are guarded; ClimateMaster card is read-only. Shared target ownership and heat source await equipment evidence. |
+| 6 | Diagnostics | Known native points and calculated loop differential preserve provenance. Unmapped compressor, energy and fault values await verified point metadata. |
+| 7 | Dashboard integration | Native picker/editor and dedicated/existing/individual placement pass isolated acceptance; authenticated desktop/mobile screenshots are attached to the exact-SHA run. |
+| 8 | Recorder and entity continuity | Synthetic SQLite/registry migration and rollback pass. Production-equivalent installation and old-file restoration are deferred owner acceptance, not development blockers. |
+| 9 | Regression/upstream compatibility | 54 Python, 23 frontend and four isolated Core tests pass on HA Core 2026.11.3; Hassfest passes. HACS fails only on repository metadata requiring owner/admin action. |
+| 10 | Release preparation | 1.8.6-beta.5 candidate is prepared and validated. Draft PR stays open/unmerged; publishing and production activation remain owner gates. |
+
+The remote review found and corrected two frontend edge cases: future-dated DHW data was treated as fresh, and diagnostics lacked visible source/time context and an explicit unavailable history affordance. Focused regression coverage passes. No other remote-feasible acceptance item remains outstanding in the defined beta.5 scope.
+
+### Deferred acceptance, not development blockers
+
+- Obtain verified cross-device physical association metadata or owner-confirmed equipment membership for the two Glen Ellyn units.
+- Verify myUplink fan/humidity write support, DHW shared target ownership and heating-source semantics, and missing diagnostics parameter mappings.
+- Establish reliable attribution of physical iGate or app mode commands and safe equipment-wide Off semantics before enabling external synchronization.
+- Execute production-equivalent HA migration/rollback in an owner-approved isolated copy and perform physical acceptance only after separate approval.
+- Resolve HACS topics/Issues repository settings through the owner/admin.
+- Reconcile unknown local work before any branch integration.
 
 ## Beta.4 architecture closure and Glen Ellyn staging
 
 The staging scope, plans and final test results are in the [handoff](../HANDOFF.md). The [architecture closure](CLIMATEMASTER_ARCHITECTURE_CLOSURE.md) describes evidence for associations, independent freshness, persistent capability inventory, and the command and acknowledgment contract. Use the [staging playbook](CLIMATEMASTER_STAGING_ACCEPTANCE.md) and [live worksheets](CLIMATEMASTER_LIVE_ACCEPTANCE_WORKSHEET.md) for the owner-reviewed acceptance record.
+
+
+## Current beta.5 acceptance checkpoint
+
+Synthetic authenticated frontend, dashboard placement, SQLite Recorder continuity and rollback are accepted for this remote development phase. Production-equivalent migration/rollback is explicitly deferred acceptance and does not block remote development. Do not infer physical equipment behavior from synthetic tests. The current exact-SHA results and release gates are maintained in [acceptance status](CLIMATEMASTER_ACCEPTANCE_STATUS.md) and [HANDOFF](../HANDOFF.md).
