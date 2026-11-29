@@ -30,7 +30,7 @@ try {
     await page.locator('.equipment-mode[data-mode="cool"]').click();
     assert.equal(await page.locator('.equipment-mode[data-mode="cool"]').getAttribute("aria-pressed"), "true");
     await zone.getByRole("button", { name: "Increase Living Room temperature setpoint" }).click();
-    assert.match(await zone.locator(".target").innerText(), /72°F/);
+    assert.match(await zone.locator(".temp-target").innerText(), /72°F/);
     await assertFitsViewport(page, `HVAC ${name}`);
 
     await page.goto("http://127.0.0.1:8765/demo/climatemaster_diagnostics_dhw.html");
