@@ -6,9 +6,9 @@ Updated 2026-11-29. This is the current resumable checkpoint for Glen Ellyn Clim
 
 - Repository: JeffBasso/home-assistant-myuplink.
 - Active application branch: climatemaster-application.
-- Remote branch head at close: 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12 (workflow documents cherry-picked from f894c422461fc0138e90935ebb1d30dd3be40cec).
+- Close sequence: workflow documents were applied as 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12 (source f894c422461fc0138e90935ebb1d30dd3be40cec); close record d3edbf8db81ce57456c6e154f1033d19fb51292e; review correction cca69115c20e97ee2f7fd8f14e0799b94d3250fd. This handoff reconciliation is based on branch head cca69115c20e97ee2f7fd8f14e0799b94d3250fd.
 - Current manifest candidate: 1.8.6-beta.3. This is a development candidate; no GitHub Release or tag was created.
-- The current working implementation remains at source checkpoint d61e4a302beba19d088e2b348ae8ed0654973106. Exact branch head 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12 contains only the workflow documentation cherry-pick on top of the previously tested application/doc branch.
+- The working implementation remains at source checkpoint d61e4a302beba19d088e2b348ae8ed0654973106. The close commits after the tested application checkpoint are documentation-only.
 - Upstream main and release/1.8.6-beta.1 history remain preserved. No force push or history rewrite occurred.
 - The local shell helper failed to start (setup refresh error). Therefore local git status, worktree list, uncommitted files and unpushed commits could not be inspected. The remote branch ref and commit tree were inspected; the remote contains committed state only. Do not claim the local checkout is clean. A new session must run DAILY_START.md's local checks before making further edits.
 
@@ -29,7 +29,7 @@ Production Home Assistant was not accessed for mutation, restarted, or installed
 
 ## Exact validation evidence
 
-At remote branch head 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12:
+At exact documentation-only commit cca69115c20e97ee2f7fd8f14e0799b94d3250fd (which includes the same tested implementation source):
 
 - Python regression tests: 40 passed.
 - Frontend Node tests: 17 passed.
