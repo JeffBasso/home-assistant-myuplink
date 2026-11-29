@@ -1,0 +1,27 @@
+# Beta.4 acceptance status
+
+Exact candidate [`a57b1388753be32d05218eeb413334a3847bbd6f`](https://github.com/JeffBasso/home-assistant-myuplink/commit/a57b1388753be32d05218eeb413334a3847bbd6f). GitHub-hosted Ubuntu 24.04 with Home Assistant Core 2026.11.3, Python 3.14.2, Node.js 22 and Chromium passed **54 Python regressions, 21 frontend tests and four isolated Core cases**. The signed-in dashboard used simulated equipment. It verified all three card types, unavailable presentation, a native climate command on mobile, native picker entries and the HVAC visual editor. The separate SQLite Recorder case verified historical samples, stable registry IDs and relationships through options reload and rollback. [Validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46310906310) · [Authenticated desktop, mobile and editor screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46310906310/artifacts/15330385467)
+
+[Hassfest passed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46310906332) and the [separate synthetic browser demo passed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46310906324). [HACS failed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46310906325) on fork topics and disabled Issues. The starting checkpoint [CI](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46303463312) was also verified.
+
+| Requirement | Status | Evidence or remaining gate |
+|---|---|---|
+| Remote start, draft PR base/head, baseline CI and non-rewriting branch reconciliation | Passed | PR #1 started at the supplied SHA and remains a draft. The base was preserved. |
+| Local worktree, staged/unstaged and unpushed reconciliation | Blocked | Local process helper failed before Git started. Reconcile in a functioning checkout before integration. |
+| Native device-to-zone association evidence, manual group confirmation and correction, stable group and zone keys | Passed | The zone endpoint establishes native device-to-zone membership. Explicit Options Flow selection determines shared equipment groups. |
+| Automatic cross-device equipment proposals | Blocked | The reviewed API does not establish physical shared-equipment relationships across distinct devices. |
+| Durable capability evidence, independent parameter and zone freshness, readable/available/writable/unverified classification | Passed | Capability inventory is keyed by verified identifiers and loaded across options reload. Runtime authorization still controls writes. |
+| Native HA mode synchronization, Off zone/setpoint preservation, group isolation, partial failures, acknowledgment and expiration | Passed | Simulated native climate service and command-coordinator regressions. |
+| Physical iGate or myUplink app changes as synchronization commands and equipment-level Off | Blocked | Source, intent, ordering and safe native equipment-Off semantics are unverified. Polled changes never trigger writes. |
+| Disposable staging with synthetic data and denied transport | Passed | CI mocks credential and cloud behavior and rejects unexpected myUplink requests. |
+| Representative staging copy and actual Template Climate definitions, credentials, automations, dashboards and settings | Blocked | No authorized Glen Ellyn staging copy was supplied. The procedure preserves the 600-second interval without cloud competition. |
+| Authenticated Home Assistant desktop/mobile rendering, native mode call, unavailable state, DHW and diagnostics | Passed | Same-origin authenticated Lovelace rendered the simulated views and successfully dispatched the mocked native call. [Screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46310906310/artifacts/15330385467). |
+| Native card picker and visual editor in simulated staging | Passed | The signed-in browser found all three cards in the native picker and opened the HVAC editor. The DHW and diagnostics editors initialized their forms. |
+| Full picker/editor configuration against copied Glen Ellyn dashboards and existing automation references | Blocked | Requires an authorized representative staging copy. |
+| Dedicated dashboard and existing view/individual card placement | Passed | Core Lovelace WebSocket tests create a dedicated dashboard and save existing views without replacing unrelated cards. |
+| Recorder history, app IDs/device relationships, and integration options reload and rollback on synthetic data | Passed | Isolated Core queried real SQLite Recorder history under the existing synthetic entity ID and checked device parentage after restoring prior options. |
+| Production-equivalent restart, previous integration file restoration, existing automation and dashboard reference continuity | Blocked | Requires protected previous integration and representative copy. Template Climate entities stay in place. |
+| Worksheets and proposed production installation and rollback | Passed | See the [live worksheets](CLIMATEMASTER_LIVE_ACCEPTANCE_WORKSHEET.md) and [staging playbook](CLIMATEMASTER_STAGING_ACCEPTANCE.md). |
+| Physical equipment and DHW/diagnostics live validation | Not executed | Separate approval and verified data are required. Upstairs remains firmware-gated. |
+| HACS validation | Failed | Fork topics and Issues require owner administration. |
+| Production configuration/install, restart, firmware, equipment commands, PR merge and release publication | Not executed | Reserved for the owner's specific approval. |

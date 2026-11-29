@@ -110,3 +110,7 @@ The [remote development branch](https://github.com/JeffBasso/home-assistant-myup
 | Diagnostics | Matching known loop-temperature units and finite fresh values produce an explicitly calculated differential with provenance. | Supply verified compressor, energy and fault point mappings. Efficiency requires reliable thermal and electrical inputs. |
 | Dashboard placement | Standard editor supports dedicated dashboards, existing views and individual placement. Isolated Core exercises dashboard persistence and unrelated-view preservation. | Authenticated HA editor acceptance for the final layouts. |
 | Migration and release | Draft beta.4 includes scoped staging, backup and rollback. A synthetic registry test checks stable IDs through options reload and integration unload. | Prove production-equivalent Recorder continuity in an approved staging copy, resolve HACS metadata and obtain release or activation approvals. |
+
+## Beta.4 architecture closure and Glen Ellyn staging
+
+The staging scope, plans and final test results are in the [handoff](../HANDOFF.md). The [architecture closure](CLIMATEMASTER_ARCHITECTURE_CLOSURE.md) describes evidence for associations, independent freshness, persistent capability inventory, and the command and acknowledgment contract. Use the [staging playbook](CLIMATEMASTER_STAGING_ACCEPTANCE.md) and [live worksheets](CLIMATEMASTER_LIVE_ACCEPTANCE_WORKSHEET.md) for the owner-reviewed acceptance record.
