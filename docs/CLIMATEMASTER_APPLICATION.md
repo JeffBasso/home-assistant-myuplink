@@ -1,0 +1,46 @@
+# ClimateMaster application — development cards
+
+**Candidate state:** development-only. The card set is read-only; do not install into production before reviewing the release and obtaining production activation approval. The source does not call myUplink directly and it issues no HA services.
+
+## Components
+
+| Card type | Picker name | Configuration |
+|---|---|---|
+| `custom:climatemaster-hvac-card` | ClimateMaster HVAC | Select the Equipment Model sensor to populate zones dynamically. Optional legacy climate selection remains available when a model is not configured. |
+| `custom:climatemaster-dhw-card` | ClimateMaster Domestic Hot Water | Select native `water_heater` entities. Only states provided by each entity are shown. No shared target behavior is assumed. |
+| `custom:climatemaster-diagnostics-card` | ClimateMaster Diagnostics | Select the Equipment Model sensor. Optionally select native diagnostic sensors to enable Home Assistant More Info/history navigation. |
+
+The integration registers the frontend module from `frontend.py`; the URL includes the candidate version to bust browser caches. The visual card editors are intended for use through Home Assistant's card picker. No mandatory YAML or blueprint import is required.
+
+## Equipment model setup
+
+1. Install the development package only into an isolated/test Home Assistant instance for initial review.
+2. Configure the integration's Options Flow → equipment groups.
+3. Choose the equipment's display name and the already discovered devices. These selections are local; the form uses cached coordinator data and does not make additional cloud calls.
+4. Confirm zone-to-climate bindings only when the physical association is known. A binding may be left empty. The UI does not map by room name.
+5. Save the options. The config entry reload listener re-creates entities from the in-memory coordinator data. Preserve currently deployed Template Climate entities during migration.
+6. Add cards from the native picker and select the Equipment Model entity in the visual editor.
+
+The model is idempotent for the same local group definition. A device assigned to exactly one group receives a Home Assistant parent-device link to that HVAC Equipment Device. A device assigned to conflicting groups gets no parent link until the conflict is resolved. Temporarily unavailable device identifiers are retained.
+
+## Data behavior and limits
+
+- Zone readings come from cached Smart Home Zones response objects. If a climate entity is explicitly bound, its current values and native `hvac_action` are used. Unbound zone activity remains unavailable rather than inferred.
+- System utilization appears only for fresh native point 960422 carrying percent units. The known native point is tagged percent if its API unit string is empty.
+- The fan rotates only while fresh point 960433 reports a positive numeric speed. Reduced-motion preference disables animation.
+- Loop differential is calculated entering water temperature minus leaving water temperature and labeled calculated.
+- DHW card shows only the selected native Water Heater entities and is read-only. Shared setpoint propagation, command ownership and source switching are unverified.
+- Diagnostics groups with no known cached native points say no cached data. Compressor, energy performance and fault point mappings remain incomplete.
+- No command synchronization, HVAC setpoint buttons, humidity controls, dashboard-placement wizard, or automatic dashboard edits are included yet.
+
+## Synthetic browser demo
+
+The HTML fixture under `demo/climatemaster_hvac.html` is visibly labeled synthetic and contains no production identifiers. The Actions job runs Playwright at desktop and portrait-mobile sizes and uploads `climatemaster-synthetic-screenshots`. These screenshots demonstrate the card rendering only; they do not verify a live HA installation.
+
+## Validation and production gate
+
+Run the workflow at `.github/workflows/phase4-validation.yaml` for Python regressions, import/compile checks and card tests; run hassfest separately. The screenshot workflow is `.github/workflows/climatemaster-demo.yaml`. Always record the exact commit SHA associated with each result.
+
+HACS validation currently fails because of repository topic/issues metadata, which requires an owner with repository administration privileges. This is separate from application tests. No repository administration setting was changed.
+
+Production installation remains gated on exact-commit CI, code review, backup/rollback verification, and explicit approval for installation/restart. No physical equipment command is authorized by this development card documentation.
