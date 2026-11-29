@@ -135,3 +135,65 @@ test("does not show active heating for an Off climate zone", () => {
   assert.match(html, /class="zone"/);
   assert.doesNotMatch(html, /class="zone heat"/);
 });
+
+
+test("registers shared diagnostics and domestic hot water card picker components", () => {
+  const { customCards } = loadCard();
+  assert.ok(customCards.some((item) => item.type === "climatemaster-diagnostics-card"));
+  assert.ok(customCards.some((item) => item.type === "climatemaster-dhw-card"));
+});
+
+test("diagnostics card labels native measurements and withholds stale values", () => {
+  const { Card: HvacCard } = loadCard();
+  const definitions = new Map();
+  const customCards = [];
+  class Element {
+    attachShadow() { return { innerHTML: "", querySelectorAll: () => [] }; }
+  }
+  const context = vm.createContext({
+    HTMLElement: Element,
+    customElements: { get: (name) => definitions.get(name), define: (name, klass) => definitions.set(name, klass) },
+    window: { customCards }, Date, Number, String, Math,
+    document: { createElement: (tag) => ({ tagName: tag }) },
+  });
+  vm.runInContext(source, context);
+  const Diagnostics = definitions.get("climatemaster-diagnostics-card");
+  const card = new Diagnostics();
+  card.setConfig({ equipment_entity: "sensor.synthetic_model" });
+  card.hass = { states: { "sensor.synthetic_model": {
+    state: "online", last_reported: fresh,
+    attributes: { measurements: {
+      "960422": { value: 42, unit: "%", native: true, fresh: true },
+      "960445": { value: 18.5, unit: "°F", native: true, fresh: false },
+    }},
+  }}};
+  assert.match(card.shadowRoot.innerHTML, /Native unit capacity/);
+  assert.match(card.shadowRoot.innerHTML, /42 %/);
+  assert.match(card.shadowRoot.innerHTML, /Entering water temperature/);
+  assert.match(card.shadowRoot.innerHTML, /Stale \/ unavailable/);
+});
+
+test("domestic hot water card renders native states responsively and read-only", () => {
+  const definitions = new Map();
+  class Element { attachShadow() { return { innerHTML: "", querySelectorAll: () => [] }; } }
+  const context = vm.createContext({
+    HTMLElement: Element,
+    customElements: { get: (name) => definitions.get(name), define: (name, klass) => definitions.set(name, klass) },
+    window: { customCards: [] }, Date, Number, String, Math,
+    document: { createElement: (tag) => ({ tagName: tag }) },
+  });
+  vm.runInContext(source, context);
+  const Card = definitions.get("climatemaster-dhw-card");
+  const card = new Card();
+  card.setConfig({ entities: ["water_heater.synthetic_tank"] });
+  card.hass = { states: { "water_heater.synthetic_tank": {
+    state: "eco", last_reported: fresh,
+    attributes: { friendly_name: "Synthetic DHW", current_temperature: 118,
+      target_temperature: 125, temperature_unit: "°F", current_operation: "heat_pump" },
+  }}};
+  assert.match(card.shadowRoot.innerHTML, /Synthetic DHW/);
+  assert.match(card.shadowRoot.innerHTML, /118°F/);
+  assert.match(card.shadowRoot.innerHTML, /125°F/);
+  assert.match(card.shadowRoot.innerHTML, /Read only/);
+  assert.doesNotMatch(source, /callService\s*\(/);
+});
