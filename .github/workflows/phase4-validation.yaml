@@ -2,7 +2,7 @@ name: Phase 4 development validation
 
 on:
   push:
-    branches: [phase4-candidate, 'release/**', climatemaster-application']
+    branches: [phase4-candidate, 'release/**', 'climatemaster-application']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -16,6 +16,10 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -36,3 +40,7 @@ jobs:
           'custom_components.myuplink.entity')]"
       - name: Run offline regression suite
         run: python -m unittest discover -s tests -v
+      - name: Check ClimateMaster card syntax
+        run: node --check custom_components/myuplink/frontend/climatemaster_hvac_card.js
+      - name: Run ClimateMaster card tests
+        run: node --test tests/frontend/*.test.mjs
