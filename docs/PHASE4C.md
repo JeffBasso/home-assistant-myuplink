@@ -52,3 +52,13 @@ Recommended review proposal: replace the source-code allowlist with a CONF_SMART
 This proposal keeps physical IDs in the local HA config entry, not in the public integration source, fixtures, logs, or CI. It changes the options UI and the initial migration behavior, so it requires owner design approval before implementation.
 
 Required mocked regression cases if approved: schema empty default; selecting several synthetic devices requests zones only for those devices; global disable suppresses all zone requests; selected IDs remain represented while temporarily absent; newly discovered device choices use cached data; options reload preserves selection; telemetry remains available when optional zone data times out. Check that no options-flow path initiates a cloud refresh.
+
+## Read-only HA and Phase 5 discovery evidence — 2026-11-29
+
+ha_get_integration read the current myUplink entry without refreshing the coordinator. It reports loaded with a 600-second interval, Smart Home Mode enabled, global Smart Home Zones enabled, firmware retrieval enabled, and notifications disabled.
+
+The same tool's read-only diagnostics request returned that diagnostics are unavailable for this entry. A direct file read confirms custom_components/myuplink/diagnostics.py is absent from the active production component. Therefore this HA path does not expose cached Smart Home Zones response arrays and cannot support a new equipment/zone discovery preview from that data.
+
+The sanitized, read-only reporter remains staged at packages/climatemaster_zone_diagnostics.py.staged on the HA host; it has not been activated. No coordinator refresh, cloud request, component edit, restart, or equipment command was performed for this check. Existing registry and indexed-point evidence remains the only verified current association evidence; response-level zone IDs/names and parent relationships remain unverified.
+
+Next Phase 5 evidence gate: after the Phase 4 candidate and regression suite pass, obtain approval for the planned controlled Core restart, activate the read-only reporter, and inspect only normal coordinator snapshots. Keep 600-second polling and preserve the current downstairs-only Smart Home Zones scope.
