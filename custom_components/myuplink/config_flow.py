@@ -329,15 +329,205 @@ class OptionsFlow(OptionsFlowWithReload):
             return self.async_show_form(
                 step_id="options",
                 data_schema=get_options_schema(
-                    self.options, get_smart_home_zone_device_options(self.config_entry)
+                    self.options,
+                    get_smart_home_zone_device_options(self.config_entry),
+                    include_equipment_setup=True,
                 ),
                 description_placeholders={
                     "zone_selection_status": get_zone_selection_status(self.options)
                 },
             )
+        self._configure_equipment_groups = bool(
+            options_input.pop("configure_equipment_groups", False)
+        )
         self.options.update(options_input)
         if options_input.get(CONF_EXPERT_MODE, False):
             return await self.async_step_expert()
+        if self._configure_equipment_groups:
+            return await self.async_step_equipment_group_menu()
+        return self.async_create_entry(title="", data=self.options)
+
+    async def async_step_equipment_group_menu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Offer repeatable equipment group configuration."""
+        return self.async_show_menu(
+            step_id="equipment_group_menu",
+            menu_options=[
+                "equipment_group_add",
+                "equipment_group_remove",
+                "equipment_group_done",
+            ],
+        )
+
+    async def async_step_equipment_group_add(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Add or edit an explicitly confirmed equipment group."""
+        errors: dict[str, str] = {}
+        groups = self.options.get(CONF_EQUIPMENT_GROUPS, [])
+        existing = next(
+            (
+                item for item in groups
+                if isinstance(item, dict)
+                and item.get("id") == (user_input or {}).get("id")
+            ),
+            {},
+        )
+        if user_input is not None:
+            equipment_id = str(user_input.get("id", "")).strip()
+            if not equipment_id or not all(
+                char.isalnum() or char == "_" for char in equipment_id
+            ):
+                errors["id"] = "invalid_id"
+            elif not str(user_input.get("name", "")).strip():
+                errors["name"] = "required"
+            elif not user_input.get("device_ids"):
+                errors["device_ids"] = "required"
+            else:
+                self._pending_equipment_group = {
+                    "id": equipment_id,
+                    "name": str(user_input["name"]).strip(),
+                    "equipment_type": str(
+                        user_input.get("equipment_type", "geothermal_hvac")
+                    ),
+                    "device_ids": list(dict.fromkeys(user_input["device_ids"])),
+                }
+                return await self.async_step_equipment_group_bindings()
+
+        device_options = get_smart_home_zone_device_options(self.config_entry)
+        return self.async_show_form(
+            step_id="equipment_group_add",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("id", default=existing.get("id", "")):
+                        selector.TextSelector(),
+                    vol.Required("name", default=existing.get("name", "")):
+                        selector.TextSelector(),
+                    vol.Required(
+                        "equipment_type",
+                        default=existing.get("equipment_type", "geothermal_hvac"),
+                    ): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[
+                                {"value": "geothermal_hvac", "label": "Geothermal HVAC"},
+                                {"value": "hvac", "label": "HVAC equipment"},
+                                {"value": "water_heater", "label": "Domestic hot water"},
+                            ]
+                        )
+                    ),
+                    vol.Required(
+                        "device_ids",
+                        default=list(existing.get("device_ids", ())),
+                    ): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=device_options,
+                            multiple=True,
+                        )
+                    ),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_equipment_group_bindings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Confirm cached zone identities against existing HA climate entities."""
+        group = getattr(self, "_pending_equipment_group", None)
+        if not group:
+            return await self.async_step_equipment_group_menu()
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        selected = set(group["device_ids"])
+        discovered: list[tuple[str, str]] = []
+        for system in getattr(coordinator, "data", ()) or ():
+            for device in getattr(system, "devices", ()) or ():
+                if device.id not in selected:
+                    continue
+                for zone in getattr(device, "zones", ()) or ():
+                    field = f"{device.name} / {zone.name} ({zone.id})"
+                    discovered.append((field, f"{device.id}:{zone.id}"))
+
+        old_groups = self.options.get(CONF_EQUIPMENT_GROUPS, [])
+        old = next(
+            (
+                item for item in old_groups
+                if isinstance(item, dict) and item.get("id") == group["id"]
+            ),
+            {},
+        )
+        old_bindings = old.get("zone_bindings", {})
+        if user_input is not None:
+            current_keys = {zone_key for _, zone_key in discovered}
+            bindings = {
+                zone_key: user_input[field]
+                for field, zone_key in discovered
+                if user_input.get(field)
+            }
+            for zone_key, entity_id in old_bindings.items():
+                device_id = str(zone_key).split(":", 1)[0]
+                if device_id in selected and zone_key not in current_keys:
+                    bindings[zone_key] = entity_id
+            group["zone_bindings"] = bindings
+            groups = [
+                item for item in old_groups
+                if not isinstance(item, dict) or item.get("id") != group["id"]
+            ]
+            groups.append(group)
+            self.options[CONF_EQUIPMENT_GROUPS] = groups
+            return await self.async_step_equipment_group_menu()
+
+        schema: dict[Any, Any] = {}
+        for field, zone_key in discovered:
+            schema[vol.Optional(field, default=old_bindings.get(zone_key, ""))] = (
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="climate"))
+            )
+        return self.async_show_form(
+            step_id="equipment_group_bindings",
+            data_schema=vol.Schema(schema),
+            description_placeholders={
+                "equipment_name": group["name"],
+                "message": (
+                    "Choose an existing climate entity for each discovered zone. "
+                    "Leave a field empty when no verified entity association exists. "
+                    "Choices use cached coordinator data; no cloud request is made."
+                ),
+            },
+        )
+
+    async def async_step_equipment_group_remove(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Remove a local group definition only."""
+        groups = self.options.get(CONF_EQUIPMENT_GROUPS, [])
+        options = [
+            {"value": group.get("id"), "label": group.get("name", group.get("id"))}
+            for group in groups if isinstance(group, dict)
+        ]
+        if not options:
+            return await self.async_step_equipment_group_menu()
+        if user_input is not None:
+            remove_id = user_input.get("equipment_id")
+            self.options[CONF_EQUIPMENT_GROUPS] = [
+                group for group in groups
+                if not isinstance(group, dict) or group.get("id") != remove_id
+            ]
+            return await self.async_step_equipment_group_menu()
+        return self.async_show_form(
+            step_id="equipment_group_remove",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("equipment_id"): selector.SelectSelector(
+                        selector.SelectSelectorConfig(options=options)
+                    )
+                }
+            ),
+        )
+
+    async def async_step_equipment_group_done(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Save the equipment membership definitions."""
         return self.async_create_entry(title="", data=self.options)
 
     async def async_step_expert(
@@ -349,4 +539,6 @@ class OptionsFlow(OptionsFlowWithReload):
                 step_id="expert", data_schema=get_expert_schema(self.options)
             )
         self.options.update(expert_input)
+        if getattr(self, "_configure_equipment_groups", False):
+            return await self.async_step_equipment_group_menu()
         return self.async_create_entry(title="", data=self.options)
