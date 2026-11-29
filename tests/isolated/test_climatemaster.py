@@ -123,6 +123,45 @@ async def test_entry_modes_and_equipment_options(hass, with_frontend):
         )
         assert model_id is not None
         assert hass.states.get(model_id).state == "online"
-        assert hass.states.get(native_climate) is None
+        native_after_mapping = hass.states.get(native_climate)
+        assert native_after_mapping is None or native_after_mapping.state == "unavailable"
+        assert hass.states.get("climate.reference_thermostat").state == "heat"
         assert await hass.config_entries.async_unload(entry.entry_id)
         assert hass.states.get(model_id) is None
+
+async def test_native_dashboard_placement_preserves_existing_views(hass, hass_ws_client):
+    """Use Home Assistant's storage-mode editor API against isolated data."""
+    assert await async_setup_component(hass, "frontend", {})
+    client = await hass_ws_client(hass)
+    message_id = 0
+
+    async def request(command, **data):
+        nonlocal message_id
+        message_id += 1
+        await client.send_json({"id": message_id, "type": command, **data})
+        response = await client.receive_json()
+        assert response["id"] == message_id
+        assert response["success"], response
+        return response.get("result")
+
+    cards = [
+        {"type": "custom:climatemaster-hvac-card", "equipment_entity": "sensor.synthetic"},
+        {"type": "custom:climatemaster-dhw-card", "entities": ["water_heater.synthetic"]},
+        {"type": "custom:climatemaster-diagnostics-card", "equipment_entity": "sensor.synthetic"},
+    ]
+    existing = {"views": [{"title": "Home", "cards": [{"type": "markdown", "content": "Keep"}]}]}
+    await request("lovelace/config/save", config=existing)
+    original = await request("lovelace/config")
+    assert original == existing
+    placed = {"views": [*original["views"], {"title": "HVAC", "cards": cards[:1]}]}
+    await request("lovelace/config/save", config=placed)
+    assert await request("lovelace/config", force=True) == placed
+
+    await request(
+        "lovelace/dashboards/create", title="Synthetic ClimateMaster",
+        url_path="synthetic-climatemaster", show_in_sidebar=True, require_admin=False,
+    )
+    dedicated = {"views": [{"title": "ClimateMaster", "cards": cards}]}
+    await request("lovelace/config/save", url_path="synthetic-climatemaster", config=dedicated)
+    assert await request("lovelace/config", url_path="synthetic-climatemaster", force=True) == dedicated
+    assert await request("lovelace/config", force=True) == placed

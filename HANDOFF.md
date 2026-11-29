@@ -83,7 +83,7 @@ The calculated loop differential shares one implementation between the native se
 
 ## Dashboard and browser checkpoint
 
-The dashboard editor and YAML card blocks are documented for dedicated dashboards, existing views and individual placement. Diagnostics and DHW visual form editors now refresh their inputs and Home Assistant context. CI asserts synthetic browser behavior and captures desktop/mobile screenshots. A real Lovelace layout migration still requires acceptance in an isolated dashboard.
+The dashboard editor and YAML card blocks are documented for dedicated dashboards, existing views and individual placement. Diagnostics and DHW visual form editors now refresh their inputs and Home Assistant context. CI asserts synthetic browser behavior and captures desktop/mobile screenshots. An isolated Core test exercises native storage-mode dashboard creation and card placement through the editor's WebSocket commands and checks unrelated view preservation. Browser rendering in an authenticated Home Assistant dashboard remains pending.
 
 ## Next executable task
 
