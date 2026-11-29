@@ -51,6 +51,8 @@ async def async_setup_entry(
     definitions = entry.options.get(CONF_EQUIPMENT_GROUPS, [])
     bound_zones = get_zone_climate_bindings(definitions)
     equipment_modes = EquipmentModeCoordinator(coordinator, definitions)
+    equipment_modes.async_start()
+    entry.async_on_unload(equipment_modes.async_close)
 
     for system in coordinator.data:
         system: System
@@ -75,6 +77,14 @@ class MyUplinkZoneClimateEntity(MyUplinkZoneEntity, ClimateEntity):
     def __init__(self, coordinator, device, zone, equipment_modes=None) -> None:
         super().__init__(coordinator, device, zone)
         self._equipment_modes = equipment_modes
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        if self._equipment_modes is not None:
+            status = self._equipment_modes.status_for_device(self._device.id)
+            if status is not None:
+                return {"equipment_mode_request": status}
+        return None
 
     def _update_from_zone(self, zone: Zone) -> None:
         """Update attrs from zone."""

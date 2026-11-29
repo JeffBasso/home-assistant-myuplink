@@ -17,13 +17,16 @@ class EquipmentModeTests(IsolatedAsyncioTestCase):
     def setUp(self):
         self.patch = AsyncMock(return_value=True)
         self.coordinator = SimpleNamespace(
-            data=self.snapshot(), last_update_success=True
+            data=self.snapshot(), last_update_success=True,
+            async_update_listeners=lambda: self.commands.async_observe_snapshot()
         )
         self.groups = [
             {"id": "down", "name": "Downstairs", "device_ids": ["down"]},
             {"id": "up", "name": "Upstairs", "device_ids": ["up"]},
         ]
         self.commands = EquipmentModeCoordinator(self.coordinator, self.groups)
+        self.commands._remove_listener = lambda: None
+        self.addCleanup(self.commands.async_close)
 
     def snapshot(self, down_modes=("heat", "heat", "off")):
         system = SimpleNamespace(api=SimpleNamespace(patch_zone_property=self.patch))
@@ -78,8 +81,8 @@ class EquipmentModeTests(IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(HomeAssistantError, "fresh equipment"):
             await self.commands.async_set_mode("down", 1, "cool")
         self.coordinator.data = self.snapshot(("cool", "heat", "off"))
-        with self.assertRaisesRegex(HomeAssistantError, "not fully observed"):
-            await self.commands.async_set_mode("down", 1, "cool")
+        self.coordinator.async_update_listeners()
+        self.assertEqual(self.commands.status_for_device("down")["status"], "partial_or_conflicting")
         self.assertEqual(self.patch.await_count, 2)
 
     async def test_group_preflight_protects_unavailable_and_externally_bound_zones(self):
@@ -126,3 +129,25 @@ class EquipmentModeTests(IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(HomeAssistantError, "changed during mode dispatch"):
             await self.commands.async_set_mode("down", 1, "cool")
         self.patch.assert_awaited_once()
+
+    async def test_external_mode_changes_do_not_write_and_ack_is_automatic(self):
+        self.coordinator.data = self.snapshot(("cool", "heat", "off"))
+        self.coordinator.async_update_listeners()
+        self.patch.assert_not_awaited()
+        await self.commands.async_set_mode("down", 1, "cool")
+        self.assertEqual(self.commands.status_for_device("down")["status"], "awaiting_telemetry")
+        self.coordinator.data = self.snapshot(("cool", "cool", "off"))
+        self.coordinator.async_update_listeners()
+        self.assertEqual(self.commands.status_for_device("down")["status"], "confirmed")
+        self.patch.assert_awaited_once()
+
+    async def test_expiration_requires_new_telemetry_before_retry(self):
+        await self.commands.async_set_mode("down", 1, "cool")
+        pending = self.commands._pending["down"]
+        self.commands._expire("down", pending)
+        self.assertEqual(self.commands.status_for_device("down")["status"], "expired")
+        with self.assertRaisesRegex(HomeAssistantError, "after expiration"):
+            await self.commands.async_set_mode("down", 1, "cool")
+        self.coordinator.data = self.snapshot()
+        await self.commands.async_set_mode("down", 1, "cool")
+        self.assertEqual(self.patch.await_count, 4)

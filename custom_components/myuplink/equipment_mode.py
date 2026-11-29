@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 
 from .api import Zone
 from .equipment_model import build_equipment_models, get_equipment_parent_id
 
+_MIN_ACK_SECONDS = 30
 _SHARED_MODES = frozenset({"heat", "cool"})
 
 
@@ -23,9 +25,12 @@ class PendingMode:
     """Track dispatched writes until a later coordinator snapshot observes them."""
 
     snapshot: list
-    targets: set[str]
+    planned: set[str]
     mode: str
+    targets: set[str] = field(default_factory=set)
     uncertain: bool = False
+    dispatched: bool = False
+    timer: asyncio.TimerHandle | None = None
 
 
 class EquipmentModeCoordinator:
@@ -40,6 +45,77 @@ class EquipmentModeCoordinator:
         ]
         self._locks: dict[str, asyncio.Lock] = {}
         self._pending: dict[str, PendingMode] = {}
+        self._status: dict[str, dict] = {}
+        self._expired: dict[str, list] = {}
+
+    def async_start(self) -> None:
+        """Observe scheduled refreshes and publish acknowledgment state."""
+        self._remove_listener = self._coordinator.async_add_listener(self.async_observe_snapshot)
+
+    def async_close(self) -> None:
+        self._remove_listener()
+        for pending in self._pending.values():
+            if pending.timer is not None:
+                pending.timer.cancel()
+        self._pending.clear()
+
+    def status_for_device(self, device_id: str) -> dict | None:
+        equipment_id = get_equipment_parent_id(device_id, self._definitions)
+        return self._status.get(equipment_id)
+
+    def _set_status(self, equipment_id: str, pending: PendingMode, status: str) -> None:
+        self._status[equipment_id] = {
+            "status": status,
+            "requested_mode": pending.mode,
+            "planned_zones": len(pending.planned),
+            "attempted_zones": len(pending.targets),
+        }
+
+    @callback
+    def async_observe_snapshot(self) -> None:
+        """Observe responses only. A refresh can never initiate a write."""
+        snapshot = self._coordinator.data
+        if not self._coordinator.last_update_success or not self._pending:
+            return
+        models = {
+            model.equipment_id: model
+            for model in build_equipment_models(snapshot, self._definitions)
+        }
+        for equipment_id, pending in list(self._pending.items()):
+            if not pending.dispatched or snapshot is pending.snapshot:
+                continue
+            model = models.get(equipment_id)
+            if model is None:
+                continue
+            observed = {member.key: member.mode for member in model.zones if member.available}
+            if all(observed.get(key) == pending.mode for key in pending.planned):
+                self._finish(equipment_id, pending, "confirmed")
+            elif pending.uncertain and pending.planned <= observed.keys():
+                self._finish(equipment_id, pending, "partial_or_conflicting")
+
+    def _finish(self, equipment_id: str, pending: PendingMode, status: str) -> None:
+        if pending.timer is not None:
+            pending.timer.cancel()
+        del self._pending[equipment_id]
+        self._set_status(equipment_id, pending, status)
+
+    def _expire(self, equipment_id: str, pending: PendingMode) -> None:
+        if self._pending.get(equipment_id) is pending:
+            self._expired[equipment_id] = self._coordinator.data
+            self._finish(equipment_id, pending, "expired")
+            self._coordinator.async_update_listeners()
+
+    def _await_observation(self, equipment_id: str, pending: PendingMode) -> None:
+        pending.dispatched = True
+        interval = getattr(self._coordinator, "update_interval", None)
+        seconds = interval.total_seconds() if interval is not None else _MIN_ACK_SECONDS
+        pending.timer = asyncio.get_running_loop().call_later(
+            max(_MIN_ACK_SECONDS, seconds * 2 + 30), self._expire, equipment_id, pending
+        )
+        self._set_status(
+            equipment_id, pending, "uncertain" if pending.uncertain else "awaiting_telemetry"
+        )
+        self._coordinator.async_update_listeners()
 
     async def async_set_mode(self, device_id: str, zone_id: int, mode: str) -> bool:
         """Dispatch a grouped command or leave standalone behavior to the caller."""
@@ -84,25 +160,15 @@ class EquipmentModeCoordinator:
         if initiator not in zones or not members[initiator].available:
             raise HomeAssistantError("The initiating thermostat is unavailable")
 
+        self.async_observe_snapshot()
+        if self._expired.get(equipment_id) is snapshot:
+            raise HomeAssistantError("Waiting for a fresh equipment mode snapshot after expiration")
+        self._expired.pop(equipment_id, None)
         pending = self._pending.get(equipment_id)
         if pending is not None:
-            observed = snapshot is not pending.snapshot and all(
-                key in zones and members[key].available and zones[key].mode == pending.mode
-                for key in pending.targets
-            )
-            if observed:
-                del self._pending[equipment_id]
-            elif snapshot is not pending.snapshot and all(
-                key in zones and members[key].available for key in pending.targets
-            ):
-                del self._pending[equipment_id]
-                raise HomeAssistantError(
-                    "The previous mode request was not fully observed. Review the current modes before retrying"
-                )
-            elif mode == pending.mode and not pending.uncertain and initiator in pending.targets:
+            if mode == pending.mode and not pending.uncertain and initiator in pending.planned:
                 return
-            else:
-                raise HomeAssistantError("Waiting for a fresh equipment mode snapshot")
+            raise HomeAssistantError("Waiting for a fresh equipment mode snapshot")
 
         targets = [initiator]
         if mode in _SHARED_MODES:
@@ -125,30 +191,34 @@ class EquipmentModeCoordinator:
         if not targets:
             return
 
-        pending = PendingMode(snapshot, set(), mode)
+        pending = PendingMode(snapshot, set(targets), mode)
         self._pending[equipment_id] = pending
-        for key in targets:
-            if self._coordinator.data is not snapshot or not self._coordinator.last_update_success:
-                if not pending.targets:
-                    del self._pending[equipment_id]
+        try:
+            for key in targets:
+                if self._coordinator.data is not snapshot or not self._coordinator.last_update_success:
+                    raise HomeAssistantError(
+                        "Equipment data changed during mode dispatch. Review the next snapshot"
+                    )
+                zone = zones[key]
+                pending.targets.add(key)
+                try:
+                    acknowledged = await zone.device.system.api.patch_zone_property(
+                        zone.device.id, str(zone.id), "mode", mode
+                    )
+                    if not acknowledged:
+                        raise HomeAssistantError("The API did not acknowledge the write")
+                except asyncio.CancelledError:
+                    raise
+                except Exception as err:
+                    raise HomeAssistantError(
+                        "Equipment mode dispatch stopped after a failed or uncertain write. Review the next snapshot"
+                    ) from err
+        except (HomeAssistantError, asyncio.CancelledError):
+            pending.uncertain = True
+            raise
+        finally:
+            if self._pending.get(equipment_id) is pending:
+                if pending.targets:
+                    self._await_observation(equipment_id, pending)
                 else:
-                    pending.uncertain = True
-                raise HomeAssistantError("Equipment data changed during mode dispatch. Review the next snapshot")
-            zone = zones[key]
-            pending.targets.add(key)
-            try:
-                acknowledged = await zone.device.system.api.patch_zone_property(
-                    zone.device.id, str(zone.id), "mode", mode
-                )
-                if not acknowledged:
-                    raise HomeAssistantError("The API did not acknowledge the write")
-            except asyncio.CancelledError:
-                pending.uncertain = True
-                raise
-            except Exception as err:
-                pending.uncertain = True
-                raise HomeAssistantError(
-                    "Equipment mode dispatch stopped after a failed or uncertain write. Review the next snapshot"
-                ) from err
-        # The normal coordinator refresh is authoritative. Keep cached telemetry
-        # unchanged after transport acknowledgment.
+                    del self._pending[equipment_id]
