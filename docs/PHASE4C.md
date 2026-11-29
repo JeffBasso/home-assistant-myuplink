@@ -1,0 +1,39 @@
+# myUplink development checkpoint
+
+## Repository and immutable baseline
+
+- Development fork: [JeffBasso/home-assistant-myuplink](https://github.com/JeffBasso/home-assistant-myuplink)
+- Upstream: [jaroschek/home-assistant-myuplink](https://github.com/jaroschek/home-assistant-myuplink)
+- Fork relationship and MIT license were verified through GitHub on 2026-11-28.
+- Fork main points to upstream release tag 1.8.5, commit 490085d5d2c31765662e0ddd6394936898e35036.
+- Candidate branch: phase4-candidate, created from main. At this checkpoint it contains no candidate code.
+- Do not rebase or force-push main; preserve it as the original upstream 1.8.5 baseline.
+
+## Production separation
+
+Production remains on the known-working, locally patched myUplink 1.8.5 and was not changed or restarted for this checkpoint. The config entry currently reports loaded. Preserve the integration's current 600-second poll interval, firmware enabled, notifications disabled, and the downstairs-only Smart Home Zones scope.
+
+The staged Phase 4 component copies are on the Home Assistant host under custom_components/myuplink/*.phase4-candidate.bak. Staged tests and a portable validator are in packages/climatemaster_phase4_tests.py.staged and packages/climatemaster_phase4_validate.py.staged. These are read-only staging locations, not release files.
+
+The staged API source contains five production-specific device identifiers for Smart Home Zones. This fork is public. Do not upload those values or sanitized source that silently changes zone behavior and then call it production-equivalent. Resolve the allowlist representation before committing that code. Synthetic IDs may be used only in tests and fixtures.
+
+## Development and tests
+
+Home Assistant Core 2026.11.3 requires Python 3.14.2 or newer. The existing Windows exec_command and Node REPL runners failed before process start with helper_unknown_error: setup refresh had errors. Earlier checks also could not launch WSL or Docker through that execution service. This is an execution-service failure; no evidence indicates an application test failure.
+
+Use GitHub Actions as the remote isolated runner while the local execution service is unavailable. Once sanitized candidate code and regression tests are committed to phase4-candidate, CI should install Python 3.14.2+, install the pinned Home Assistant test dependencies, run syntax/import checks, then execute the offline mocked suite. CI must not use credentials or make any myUplink network calls. Keep the existing upstream HACS and hassfest workflows.
+
+The staged regression suite currently covers firmware cache cold/warm behavior and firmware revision invalidation; optional Smart Home Zones timeout isolation from points; expired authorization denied for commands; and quota waiting, lock release and cancellation.
+
+It is incomplete for the full Phase 4C acceptance criteria. Add explicit subscription expiration/revocation, 401/429 handling, persistent API failure, partial refresh, request prioritization, concurrent command/refresh and unload/cancellation cases before considering the candidate validated.
+
+## Checkpoint status
+
+- Verified: fork access, upstream parent, MIT license, original 1.8.5 commit, development branch creation, current HA myUplink entry loaded.
+- Not yet implemented in the fork: production patch history, Phase 4 candidate source, regression fixtures, regression CI workflow, versioned candidate release.
+- Not yet tested: local or remote candidate test suite; GitHub Actions has not been configured or run.
+- Safety: no production file or setting changed; no Core restart; no equipment command issued.
+
+## Installation, activation and rollback gate
+
+Do not install or activate a candidate in production before pre-activation checks pass and the owner approves production activation. Keep the existing HA backup files and known-working patched 1.8.5 intact. A candidate rollback must restore the exact pre-activation component backup and use a separately approved Core restart only if the integration requires it. Do not use a full Home Assistant restore to undo only an integration file change.
