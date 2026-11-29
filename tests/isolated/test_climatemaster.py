@@ -60,6 +60,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
     )
     entry.add_to_hass(hass)
     prior_options = dict(entry.options)
+    advertise_modes = True
 
     async def get_systems(api, _deadline=None):
         system = System({"systemId": "synthetic-system", "name": "Test"}, api)
@@ -77,7 +78,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
                 "name": "North",
                 "commandOnly": False,
                 "mode": "heat",
-                "supportedModes": "off, heat, cool",
+                "supportedModes": "off, heat, cool" if advertise_modes else None,
                 "temperature": 21,
                 "setpointHeat": 22,
                 "setpointCool": 24,
@@ -159,6 +160,7 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         field = str(next(iter(result["data_schema"].schema)))
         result = await flow.async_configure(flow_id, {field: "climate.reference_thermostat"})
         assert result["step_id"] == "equipment_group_menu"
+        advertise_modes = False
         result = await flow.async_configure(flow_id, {"next_step_id": "equipment_group_done"})
         assert result["type"] is FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
@@ -170,10 +172,14 @@ async def test_entry_modes_and_equipment_options(hass, hass_client, hass_access_
         )
         assert model_id is not None
         assert hass.states.get(model_id).state == "online"
+        inventory = hass.states.get(model_id).attributes["capability_inventory"]
+        assert inventory["known_zone_modes"]["synthetic-device:1"] == ["cool", "heat", "off"]
+        assert not hass.states.get(model_id).attributes["zones"][0]["mode_capabilities"]["writable"]
         native_after_mapping = hass.states.get(native_climate)
         assert native_after_mapping is None or native_after_mapping.state == "unavailable"
         assert hass.states.get("climate.reference_thermostat").state == "heat"
 
+        advertise_modes = True
         hass.config_entries.async_update_entry(entry, options=prior_options)
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
