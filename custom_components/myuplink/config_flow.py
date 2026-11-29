@@ -26,6 +26,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     CONF_ADDITIONAL_PARAMETER,
     CONF_DISCONNECTED_AVAILABLE,
+    CONF_EQUIPMENT_GROUPS,
     CONF_ENABLE_SMART_HOME_MODE,
     CONF_ENABLE_SMART_HOME_ZONE,
     CONF_SMART_HOME_ZONE_DEVICE_IDS,
@@ -82,60 +83,59 @@ def get_zone_selection_status(data: Mapping[str, Any]) -> str:
 
 
 def get_options_schema(
-    data: ConfigType, device_options: list[dict[str, str]] | None = None
+    data: ConfigType,
+    device_options: list[dict[str, str]] | None = None,
+    include_equipment_setup: bool = False,
 ) -> Schema:
     """Return the options schema."""
     selected = data.get(CONF_SMART_HOME_ZONE_DEVICE_IDS, [])
     if not isinstance(selected, (list, tuple)):
         selected = []
-    return vol.Schema(
-        {
-            vol.Required(
-                CONF_ENABLE_SMART_HOME_MODE,
-                default=data.get(CONF_ENABLE_SMART_HOME_MODE, True),
-            ): selector.BooleanSelector(),
-            vol.Required(
-                CONF_ENABLE_SMART_HOME_ZONE,
-                default=data.get(CONF_ENABLE_SMART_HOME_ZONE, True),
-            ): selector.BooleanSelector(),
-            vol.Optional(
-                CONF_SMART_HOME_ZONE_DEVICE_IDS,
-                default=list(selected),
-            ): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=device_options or [],
-                    multiple=True,
-                )
-            ),
-            vol.Required(
-                CONF_FETCH_FIRMWARE, default=data.get(CONF_FETCH_FIRMWARE, True)
-            ): selector.BooleanSelector(),
-            vol.Required(
-                CONF_FETCH_NOTIFICATIONS,
-                default=data.get(CONF_FETCH_NOTIFICATIONS, True),
-            ): selector.BooleanSelector(),
-            vol.Required(
-                CONF_SCAN_INTERVAL,
-                default=data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=MIN_SCAN_INTERVAL,
-                    max=MAX_SCAN_INTERVAL,
-                    mode=selector.NumberSelectorMode.BOX,
-                    step=SCAN_INTERVAL_STEP,
-                    unit_of_measurement=UnitOfTime.SECONDS,
-                )
-            ),
-            vol.Required(
-                CONF_DISCONNECTED_AVAILABLE,
-                default=data.get(CONF_DISCONNECTED_AVAILABLE, False),
-            ): selector.BooleanSelector(),
-            vol.Required(
-                CONF_EXPERT_MODE,
-                default=data.get(CONF_EXPERT_MODE, False),
-            ): selector.BooleanSelector(),
-        }
-    )
+    schema = {
+        vol.Required(
+            CONF_ENABLE_SMART_HOME_MODE,
+            default=data.get(CONF_ENABLE_SMART_HOME_MODE, True),
+        ): selector.BooleanSelector(),
+        vol.Required(
+            CONF_ENABLE_SMART_HOME_ZONE,
+            default=data.get(CONF_ENABLE_SMART_HOME_ZONE, True),
+        ): selector.BooleanSelector(),
+        vol.Optional(
+            CONF_SMART_HOME_ZONE_DEVICE_IDS,
+            default=list(selected),
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=device_options or [], multiple=True)
+        ),
+        vol.Required(CONF_FETCH_FIRMWARE, default=data.get(CONF_FETCH_FIRMWARE, True)):
+            selector.BooleanSelector(),
+        vol.Required(
+            CONF_FETCH_NOTIFICATIONS,
+            default=data.get(CONF_FETCH_NOTIFICATIONS, True),
+        ): selector.BooleanSelector(),
+        vol.Required(
+            CONF_SCAN_INTERVAL,
+            default=data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+        ): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=MIN_SCAN_INTERVAL,
+                max=MAX_SCAN_INTERVAL,
+                mode=selector.NumberSelectorMode.BOX,
+                step=SCAN_INTERVAL_STEP,
+                unit_of_measurement=UnitOfTime.SECONDS,
+            )
+        ),
+        vol.Required(
+            CONF_DISCONNECTED_AVAILABLE,
+            default=data.get(CONF_DISCONNECTED_AVAILABLE, False),
+        ): selector.BooleanSelector(),
+        vol.Required(CONF_EXPERT_MODE, default=data.get(CONF_EXPERT_MODE, False)):
+            selector.BooleanSelector(),
+    }
+    if include_equipment_setup:
+        schema[vol.Optional("configure_equipment_groups", default=False)] = (
+            selector.BooleanSelector()
+        )
+    return vol.Schema(schema)
 
 
 def get_expert_schema(data: ConfigType) -> Schema:
