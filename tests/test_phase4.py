@@ -33,6 +33,10 @@ from custom_components.myuplink.const import (
     CONF_SMART_HOME_ZONE_DEVICE_IDS,
 )
 from custom_components.myuplink.entity import MyUplinkParameterEntity
+from custom_components.myuplink.equipment_model import (
+    build_equipment_models,
+    get_zone_climate_bindings,
+)
 from custom_components.myuplink.diagnostics import async_get_config_entry_diagnostics
 from custom_components.myuplink import _create_update_method, _raise_api_update_error
 
@@ -703,3 +707,118 @@ if __name__ == "__main__":
     import unittest
 
     unittest.main()
+
+
+class EquipmentModelTests(IsolatedAsyncioTestCase):
+    """Synthetic model tests use cached objects only and never issue API calls."""
+
+    @staticmethod
+    def _device(device_id, zones, parameter_ids=()):
+        parameters = [
+            SimpleNamespace(
+                id=parameter_id,
+                value=42 if parameter_id == 960422 else 1,
+                string_value="Heat" if parameter_id == 960130 else "",
+                unit="%" if parameter_id == 960422 else "",
+                timestamp="2026-11-29T00:00:00Z",
+            )
+            for parameter_id in parameter_ids
+        ]
+        zone_objects = [
+            SimpleNamespace(
+                id=index,
+                name=f"Zone {index}",
+                supported_modes="heat,cool",
+                mode="heat",
+                temperature=68.0 + index,
+                indoor_humidity=40.0 + index,
+                setpoint=70.0 + index,
+                setpoint_heating=70.0 + index,
+                setpoint_cooling=75.0 + index,
+                is_celsius=False,
+            )
+            for index in zones
+        ]
+        return SimpleNamespace(
+            id=device_id,
+            name=f"Synthetic {device_id}",
+            connection_state="Connected",
+            parameters=parameters,
+            parameters_fresh=True,
+            zones=zone_objects,
+            zones_fresh=True,
+            firmware_fresh=True,
+            firmware_info=SimpleNamespace(current_version="synthetic-fw-1"),
+        )
+
+    @staticmethod
+    def _system(*devices):
+        return SimpleNamespace(devices=list(devices))
+
+    def test_explicit_membership_and_five_cached_zones_are_stable(self):
+        device = self._device("synthetic-device-a", range(1, 6), (960130, 960422))
+        definition = {
+            "id": "downstairs-test",
+            "name": "Downstairs Test",
+            "equipment_type": "geothermal_hvac",
+            "device_ids": ["synthetic-device-a"],
+            "zone_bindings": {
+                f"synthetic-device-a:{index}": f"climate.synthetic_zone_{index}"
+                for index in range(1, 6)
+            },
+        }
+        first = build_equipment_models([self._system(device)], [definition])
+        second = build_equipment_models([self._system(device)], [definition])
+        model = first[0]
+        self.assertEqual(first, second)
+        self.assertEqual(model.device_ids, ("synthetic-device-a",))
+        self.assertEqual(len(model.zones), 5)
+        self.assertEqual(model.availability, "online")
+        self.assertIn("unit_capacity", model.capabilities)
+        self.assertEqual(model.zones[0].temperature, 69.0)
+        self.assertEqual(model.zones[0].climate_entity_id, "climate.synthetic_zone_1")
+        self.assertEqual(
+            get_zone_climate_bindings([definition])["synthetic-device-a:1"],
+            "climate.synthetic_zone_1",
+        )
+
+    def test_unavailable_or_missing_device_is_retained_without_reassociation(self):
+        device = self._device("synthetic-device-a", (1,))
+        device.connection_state = "Disconnected"
+        device.parameters_fresh = False
+        definition = {
+            "id": "equipment-a",
+            "name": "Unit A",
+            "device_ids": ["synthetic-device-a", "synthetic-device-missing"],
+        }
+        model = build_equipment_models([self._system(device)], [definition])[0]
+        self.assertEqual(model.device_ids, ("synthetic-device-a", "synthetic-device-missing"))
+        self.assertEqual(model.missing_device_ids, ("synthetic-device-missing",))
+        self.assertEqual(model.unavailable_device_ids, model.device_ids)
+        self.assertEqual(model.availability, "unavailable")
+        self.assertEqual(len(model.zones), 1)
+
+    def test_duplicate_native_point_source_is_not_guessed(self):
+        left = self._device("synthetic-left", (), (960422,))
+        right = self._device("synthetic-right", (), (960422,))
+        definition = {
+            "id": "equipment-a",
+            "name": "Unit A",
+            "device_ids": ["synthetic-left", "synthetic-right"],
+        }
+        model = build_equipment_models([self._system(left, right)], [definition])[0]
+        self.assertNotIn(960422, model.parameter_sources)
+        self.assertNotIn("unit_capacity", model.capabilities)
+
+    def test_explicit_parameter_source_override_resolves_duplicate_point(self):
+        left = self._device("synthetic-left", (), (960422,))
+        right = self._device("synthetic-right", (), (960422,))
+        definition = {
+            "id": "equipment-a",
+            "name": "Unit A",
+            "device_ids": ["synthetic-left", "synthetic-right"],
+            "parameter_sources": {"960422": "synthetic-right"},
+        }
+        model = build_equipment_models([self._system(left, right)], [definition])[0]
+        self.assertEqual(model.parameter_sources[960422][0].id, "synthetic-right")
+        self.assertIn("unit_capacity", model.capabilities)
