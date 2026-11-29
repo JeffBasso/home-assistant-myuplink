@@ -11,7 +11,7 @@ function loadCard() {
   const definitions = new Map();
   const customCards = [];
   class Element {
-    attachShadow() { return { innerHTML: "", querySelectorAll: () => [] }; }
+    attachShadow() { this.shadowRoot = { innerHTML: "", querySelectorAll: () => [] }; return this.shadowRoot; }
   }
   const context = vm.createContext({
     HTMLElement: Element,
@@ -148,7 +148,7 @@ test("diagnostics card labels native measurements and withholds stale values", (
   const definitions = new Map();
   const customCards = [];
   class Element {
-    attachShadow() { return { innerHTML: "", querySelectorAll: () => [] }; }
+    attachShadow() { this.shadowRoot = { innerHTML: "", querySelectorAll: () => [] }; return this.shadowRoot; }
   }
   const context = vm.createContext({
     HTMLElement: Element,
@@ -175,7 +175,7 @@ test("diagnostics card labels native measurements and withholds stale values", (
 
 test("domestic hot water card renders native states responsively and read-only", () => {
   const definitions = new Map();
-  class Element { attachShadow() { return { innerHTML: "", querySelectorAll: () => [] }; } }
+  class Element { attachShadow() { this.shadowRoot = { innerHTML: "", querySelectorAll: () => [] }; return this.shadowRoot; } }
   const context = vm.createContext({
     HTMLElement: Element,
     customElements: { get: (name) => definitions.get(name), define: (name, klass) => definitions.set(name, klass) },
