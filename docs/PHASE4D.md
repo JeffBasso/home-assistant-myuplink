@@ -30,7 +30,15 @@ Read-only HA inspection found:
 - Ten myUplink iGate device registry records are present and none is disabled. Five existing downstairs ClimateMaster climate entities are present and currently report Heat. No production options were changed and no coordinator refresh was forced.
 - The new per-device selector option is absent from the current entry. The running 1.8.5 integration uses the prior downstairs-only implementation; the candidate must not be installed without completing the selector migration.
 
-A local Home Assistant snapshot named `Pre-myUplink-Phase4D-config-database` was created and verified in the snapshot list. It includes Home Assistant configuration and recorder database, reports no failed agents/folders, and contains no additional apps. This captures the current config entry, registry, integration files and history for recovery. A restore has not been tested; restoring it would roll back broader Home Assistant settings and database changes, so use it only as recovery after confirming the contents and consequences. Do not publish its identifier or archive.
+A local Home Assistant snapshot named `Pre-myUplink-Phase4D-config-database` was created and verified in the snapshot list. It includes Home Assistant configuration and recorder database, reports no failed agents/folders, and contains no additional apps. It captures the current config entry, registry, integration files and history. A restore has not been tested; restoring it would roll back broader Home Assistant settings and database changes, so use it only as recovery after confirming the contents and consequences. Do not publish its identifier or archive.
+
+A narrow rollback set was also prepared and read back:
+- Existing `api.py.pre-phase4.bak`, `__init__.py.pre-phase4.bak`, `const.py.pre-phase4.bak`, `config_flow.py.pre-phase4.bak`, `update.py.pre-phase4.bak`, and `entity.py.pre-phase4.bak` each match the active file byte-for-byte.
+- `manifest.json.pre-phase4d.bak`, `strings.json.pre-phase4d.bak`, and `translations/en.json.pre-phase4d.bak` match their current active files byte-for-byte.
+- `options.pre-phase4d.json.bak` matches the current config-entry options and contains no credential fields.
+- The candidate adds `diagnostics.py`; rollback removes that new active file.
+
+These local copies are under `custom_components/myuplink/` with backup-only suffixes, so HA does not import them as modules. No active source, options, device identities, or runtime behavior changed.
 
 ## Migration runbook
 
