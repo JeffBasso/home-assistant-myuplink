@@ -93,7 +93,7 @@
 +- **Equipment Model** is the single authoritative internal representation of equipment, confirmed membership, capabilities, and saved association overrides.
 +- **HVAC Equipment Device** is the Home Assistant device-registry entry for a confirmed physical HVAC unit. It is a **Parent Device** only when verified thermostat Child Devices link to it.
 +- **Child Device** is an associated thermostat device only after the physical relationship is verified. Otherwise keep its device entry independent; do not infer a parent.
-+- Source naming uses `EquipmentModel` and `HVACEquipmentDevice`. Do not introduce `Phantom*` classes, variables, options, labels, or translations. Configuration labels use “Equipment Model,” “HVAC Equipment Device,” “Parent Device,” and “Child Device.”
++- Source naming uses `EquipmentModel` and `HVACEquipmentDevice`. Do not use deprecated terminology in class, variable, option, label, or translation names. Configuration labels use “Equipment Model,” “HVAC Equipment Device,” “Parent Device,” and “Child Device.”
 +- Under Core 2026.11.3, use `DeviceInfo` with stable identifiers for the HVAC Equipment Device and `ChildDeviceInfo(parent_device_id=...)` for a verified child. Register the parent first, in the same config entry/subentry. Do not add new `via_device` use; Core marks that field deprecated. See https://github.com/home-assistant/core/blob/2026.11.3/homeassistant/helpers/device_registry.py.
 +- Do not change existing entity IDs or unique IDs to standardize labels. No master thermostat is defined.
 +
