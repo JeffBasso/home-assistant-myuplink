@@ -29,7 +29,8 @@ const fresh = new Date().toISOString();
 const climate = (id, temperature, humidity, target, action = "idle", stamp = fresh) => ({
   entity_id: id, state: "heat", last_updated: stamp, last_reported: stamp,
   attributes: { friendly_name: id.split(".").at(-1), current_temperature: temperature,
-    current_humidity: humidity, temperature: target, temperature_unit: "°F", hvac_action: action, supported_features: 1,\n    target_temp_step: 0.5, min_temp: 50, max_temp: 90, hvac_modes: ["off", "heat", "cool"] },
+    current_humidity: humidity, temperature: target, temperature_unit: "°F", hvac_action: action, supported_features: 1,
+    target_temp_step: 0.5, min_temp: 50, max_temp: 90, hvac_modes: ["off", "heat", "cool"] },
 });
 const modelState = (zones, measurements = {}) => ({
   state: "online", last_reported: fresh,
@@ -52,8 +53,10 @@ test("renders five selected climate states with native per-zone controls", () =>
   for (const id of five) assert.ok(html.includes(id.split(".").at(-1)));
   assert.match(html, /68°F/);
   assert.match(html, /Heating/);
-  assert.match(html, /Read only/);
-  assert.doesNotMatch(source, /callService\s*\(/);
+  assert.match(html, /class="zone-action power"/);
+  assert.match(html, /class="zone-action adjust"/);
+  assert.match(html, /Controls use each mapped Home Assistant thermostat/);
+  assert.doesNotMatch(source, /fetch\s*\(/);
 });
 
 test("discovers all zones and native telemetry from the Equipment Model", () => {
@@ -197,7 +200,6 @@ test("domestic hot water card renders native states responsively and remains rea
   assert.match(card.shadowRoot.innerHTML, /118°F/);
   assert.match(card.shadowRoot.innerHTML, /125°F/);
   assert.match(card.shadowRoot.innerHTML, /Read only/);
-  assert.doesNotMatch(source, /callService\s*\(/);
 });
 
 
