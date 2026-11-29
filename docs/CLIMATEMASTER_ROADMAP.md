@@ -64,3 +64,7 @@ For development rollback, revert the reviewed feature commits on `climatemaster-
 - [Phase 4D release readiness and migration](PHASE4D.md)
 - [Home Assistant device registry guidance](https://developers.home-assistant.io/docs/device_registry_index/)
 - [Custom card and visual editor API](https://developers.home-assistant.io/docs/frontend/custom-ui/custom-card/)
+
+## Verification checkpoint — 2026-11-29
+
+Frontend and regression test source checkpoint: `c42e48714926433fc091b27109ec9452d88a1a19`. The branch workflow now runs the frontend suite on Node.js 22 and the existing Home Assistant Python suite. No pass is claimed yet: local process startup is failing, and the available GitHub Actions/status connector does not expose this branch's run. Confirm CI on this exact commit or a later reviewed commit before calling the milestone validated. Production has not been modified.
