@@ -1,6 +1,6 @@
 # ClimateMaster application — development cards
 
-**Candidate state:** development-only. The card set is read-only; do not install into production before reviewing the release and obtaining production activation approval. The source does not call myUplink directly and it issues no HA services.
+**Candidate state:** development-only. The HVAC card provides individually targeted controls through native Home Assistant climate services; the DHW and diagnostics cards remain read-only. The cards do not call myUplink directly. Do not install into production before review and approval.
 
 ## Components
 
@@ -26,12 +26,13 @@ The model is idempotent for the same local group definition. A device assigned t
 ## Data behavior and limits
 
 - Zone readings come from cached Smart Home Zones response objects. If a climate entity is explicitly bound, its current values and native `hvac_action` are used. Unbound zone activity remains unavailable rather than inferred.
+- For a fresh, explicitly bound climate entity, the HVAC card offers per-zone power and temperature-step controls through `climate.set_hvac_mode` and `climate.set_temperature`. It uses native HVAC mode lists, temperature range, increment and current unit state. Commands target one entity only; the card does not synchronize the equipment group.
 - System utilization appears only for fresh native point 960422 carrying percent units. The known native point is tagged percent if its API unit string is empty.
 - The fan rotates only while fresh point 960433 reports a positive numeric speed. Reduced-motion preference disables animation.
 - Loop differential is calculated entering water temperature minus leaving water temperature and labeled calculated.
 - DHW card shows only the selected native Water Heater entities and is read-only. Shared setpoint propagation, command ownership and source switching are unverified.
 - Diagnostics groups with no known cached native points say no cached data. Compressor, energy performance and fault point mappings remain incomplete.
-- No command synchronization, HVAC setpoint buttons, humidity controls, dashboard-placement wizard, or automatic dashboard edits are included yet.
+- Equipment-level Heat/Cool synchronization, fan/humidity writes, shared command serialization/acknowledgment, a standalone single-thermostat card, dashboard-placement wizard, and automatic dashboard edits are not implemented. Pending requests are shown separately; the card waits for the native entity state to reflect the requested value and does not synthesize a new confirmed state.
 
 ## Synthetic browser demo
 
