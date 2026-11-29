@@ -1,0 +1,124 @@
+"""Isolated Home Assistant Core acceptance with simulated myUplink equipment."""
+
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.myuplink.api import Device, MyUplink, System, Zone
+from custom_components.myuplink.const import CONF_EQUIPMENT_GROUPS, DOMAIN, SCOPES
+
+
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir):
+    """Make the checked-out custom integration visible to the isolated loader."""
+    target = Path(hass_tmp_config_dir) / "custom_components"
+    target.symlink_to(Path(__file__).resolve().parents[2] / "custom_components")
+    return hass_tmp_config_dir
+
+
+async def test_entry_modes_and_equipment_options(hass):
+    """Load the real integration, call climate service and complete a zone binding."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=1,
+        minor_version=2,
+        data={"token": {"scope": " ".join(SCOPES)}},
+        options={
+            "scan_interval": 600,
+            "fetch_firmware": False,
+            "fetch_notifications": False,
+            "enable_smart_home_mode": False,
+            "smart_home_zone_device_ids": ["synthetic-device"],
+        },
+    )
+    entry.add_to_hass(hass)
+
+    async def get_systems(api, _deadline=None):
+        system = System({"systemId": "synthetic-system", "name": "Test"}, api)
+        device = Device({
+            "id": "synthetic-device",
+            "product": {"name": "Synthetic Thermostat"},
+            "serialNumber": "synthetic-serial",
+            "connectionState": "Connected",
+            "currentFwVersion": "test",
+        }, system)
+        device.parameters_fresh = True
+        device.zones_fresh = True
+        device.zones = [
+            Zone({
+                "zoneId": 1,
+                "name": "North",
+                "commandOnly": False,
+                "mode": "heat",
+                "supportedModes": "off, heat, cool",
+                "temperature": 21,
+                "setpointHeat": 22,
+                "setpointCool": 24,
+                "setpointRangeMin": 10,
+                "setpointRangeMax": 30,
+            }, device)
+        ]
+        system.devices = [device]
+        return [system]
+
+    with (
+        patch("custom_components.myuplink.config_entry_oauth2_flow.async_get_config_entry_implementation", new_callable=AsyncMock),
+        patch("custom_components.myuplink.AsyncConfigEntryAuth.async_get_access_token", new_callable=AsyncMock),
+        patch.object(MyUplink, "get_systems", get_systems),
+        patch.object(MyUplink, "patch_zone_property", new_callable=AsyncMock, return_value=True) as write,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.LOADED
+        registry = er.async_get(hass)
+        native_climate = registry.async_get_entity_id(
+            "climate", DOMAIN, "myuplink_synthetic-device_1_thermostat"
+        )
+        assert native_climate is not None
+        assert hass.states.get(native_climate).state == "heat"
+        await hass.services.async_call(
+            "climate", "set_hvac_mode",
+            {"entity_id": native_climate, "hvac_mode": "cool"}, blocking=True,
+        )
+        write.assert_awaited_once_with("synthetic-device", "1", "mode", "cool")
+        assert hass.states.get(native_climate).state == "cool"
+
+        hass.states.async_set("climate.reference_thermostat", "heat")
+        flow = hass.config_entries.options
+        result = await flow.async_init(entry.entry_id)
+        flow_id = result["flow_id"]
+        initial = entry.options | {"configure_equipment_groups": True}
+        initial = {key: value for key, value in initial.items() if key in result["data_schema"].schema}
+        result = await flow.async_configure(flow_id, initial)
+        assert result["step_id"] == "equipment_group_menu"
+        result = await flow.async_configure(flow_id, {"next_step_id": "equipment_group_add"})
+        assert result["step_id"] == "equipment_group_add"
+        result = await flow.async_configure(flow_id, {
+            "id": "synthetic_equipment",
+            "name": "Synthetic Equipment",
+            "equipment_type": "geothermal_hvac",
+            "device_ids": ["synthetic-device"],
+        })
+        assert result["step_id"] == "equipment_group_bindings"
+        field = str(next(iter(result["data_schema"].schema)))
+        result = await flow.async_configure(flow_id, {field: "climate.reference_thermostat"})
+        assert result["step_id"] == "equipment_group_menu"
+        result = await flow.async_configure(flow_id, {"next_step_id": "equipment_group_done"})
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        assert entry.options[CONF_EQUIPMENT_GROUPS][0]["zone_bindings"] == {
+            "synthetic-device:1": "climate.reference_thermostat",
+        }
+        model_id = registry.async_get_entity_id(
+            "sensor", DOMAIN, "myuplink_equipment_synthetic_equipment_model"
+        )
+        assert model_id is not None
+        assert hass.states.get(model_id).state == "online"
+        assert hass.states.get(native_climate) is None
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        assert hass.states.get(model_id) is None

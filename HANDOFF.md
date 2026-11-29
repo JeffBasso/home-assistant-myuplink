@@ -75,4 +75,4 @@ Writes are serialized by equipment on the native climate service path. The exist
 
 ## Next executable task
 
-Use remote Actions to establish isolated Home Assistant acceptance infrastructure and verify equipment options and one mapped thermostat against simulated data. Keep group synchronization and physical commands gated until mocked coordination and owner approval are complete.
+Review the remote Actions job for isolated Core setup, a native climate service, the equipment Options Flow and unload. The fixture supplies synthetic data and replaces OAuth and myUplink writes. Continue with native DHW capability coverage. Keep group synchronization and physical commands gated until mocked coordination and owner approval are complete.
