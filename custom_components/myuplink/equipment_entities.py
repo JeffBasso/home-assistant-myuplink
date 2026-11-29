@@ -11,6 +11,7 @@ from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
@@ -163,7 +164,64 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
     def __init__(self, coordinator, entry, equipment_id: str) -> None:
         super().__init__(coordinator, entry, equipment_id)
         self._known_zone_modes: dict[str, tuple[str, ...]] = {}
-        self._known_points: set[int] = set()
+        self._known_points: set[tuple[str, int]] = set()
+        self._inventory_store: Store | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Load durable support evidence before exposing the model."""
+        self._inventory_store = Store(
+            self.hass, 1, f"{DOMAIN}.equipment.{self._entry.entry_id}.{self._equipment_id}"
+        )
+        if saved := await self._inventory_store.async_load():
+            self._known_zone_modes = {
+                key: tuple(modes) for key, modes in saved.get("zone_modes", {}).items()
+            }
+            self._known_points = {
+                (device_id, point_id) for device_id, point_id in saved.get("points", [])
+            }
+        self._refresh_capability_inventory()
+        await super().async_added_to_hass()
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Save the latest evidence before an options reload."""
+        if self._inventory_store is not None:
+            await self._inventory_store.async_save(self._inventory_data())
+        await super().async_will_remove_from_hass()
+
+    def _inventory_data(self) -> dict:
+        return {
+            "zone_modes": {key: list(modes) for key, modes in self._known_zone_modes.items()},
+            "points": sorted(self._known_points),
+        }
+
+    def _refresh_capability_inventory(self) -> None:
+        model = self._model
+        if model is None:
+            return
+        before = self._inventory_data()
+        members = set(model.device_ids)
+        self._known_zone_modes = {
+            key: modes for key, modes in self._known_zone_modes.items()
+            if key.rsplit(":", 1)[0] in members
+        }
+        self._known_points = {
+            (device_id, point) for device_id, point in self._known_points if device_id in members
+        }
+        for zone in model.zones:
+            if zone.available and zone.supported_modes:
+                self._known_zone_modes[zone.key] = zone.supported_modes
+        self._known_points.update(
+            (device.id, point) for point, (device, _) in model.parameter_sources.items()
+            if point in POINT_NAMES
+        )
+        if self._inventory_store is not None and before != self._inventory_data():
+            self._inventory_store.async_delay_save(self._inventory_data, 5)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._refresh_model()
+        self._refresh_capability_inventory()
+        self.async_write_ha_state()
 
     @property
     def unique_id(self) -> str:
@@ -180,12 +238,7 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
             return {"equipment_id": self._equipment_id, "freshness": "unavailable"}
 
         registry = er.async_get(self.hass)
-        for zone in model.zones:
-            if zone.available and zone.supported_modes:
-                self._known_zone_modes[zone.key] = zone.supported_modes
-        self._known_points.update(
-            point for point in model.parameter_sources if point in POINT_NAMES
-        )
+        known_points = {point for _, point in self._known_points}
         zones = [
             {
                 "key": zone.key,
@@ -248,9 +301,9 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
             ],
             "capabilities": sorted(model.capabilities),
             "capability_inventory": {
-                "readable_parameter_ids": sorted(self._known_points),
-                "available_parameter_ids": sorted(self._known_points.intersection(model.parameter_sources)),
-                "unverified_parameter_ids": sorted(POINT_NAMES.keys() - self._known_points),
+                "readable_parameter_ids": sorted(known_points),
+                "available_parameter_ids": sorted(known_points.intersection(model.parameter_sources)),
+                "unverified_parameter_ids": sorted(POINT_NAMES.keys() - known_points),
                 "writable_parameter_ids": [],
                 "known_zone_modes": self._known_zone_modes.copy(),
             },
