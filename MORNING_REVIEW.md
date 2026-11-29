@@ -1,76 +1,93 @@
 # Glen Ellyn ClimateMaster — Morning Review
 
-Updated 2026-11-29. Development branch work only. Production Home Assistant was not modified or restarted. No physical equipment command was sent.
+Updated 2026-11-29. Development branch only. Production Home Assistant was not changed or restarted. No physical equipment command was sent.
 
 ## Executive summary
 
-The development branch now contains the Equipment Model foundation, explicit cached-device association flow, native HVAC Equipment Device telemetry, three integration-shipped card picker entries, and the first interactive HVAC controls. The HVAC card uses existing Home Assistant climate services for individual zone on/off and target-temperature adjustments. It does not call myUplink directly, synchronize group modes, or create another polling path.
+A working development foundation is committed on the application branch: cached Equipment Model, explicit local equipment/zone association flow, native HVAC Equipment Device measurements, and integration-shipped HVAC, diagnostics and DHW cards. The HVAC screen dynamically renders zones from the model and offers individual power and target-temperature controls through Home Assistant's existing climate services, gated by fresh state and explicit native capabilities.
 
-The controls and all demonstrations are synthetic/mock-tested. Live equipment membership, command acknowledgments and the options flow have not been verified against an isolated Home Assistant instance. The application is **not production-ready**.
+Offline and synthetic verification passed. Live installation, physical equipment association, command acknowledgment, DHW write semantics and production migration remain unverified. Do not install this candidate to production.
 
 ## Application demonstration
 
-- [HVAC desktop/mobile screenshot workflow](https://github.com/JeffBasso/home-assistant-myuplink/actions/workflows/climatemaster-demo.yaml) — artifact climatemaster-synthetic-screenshots includes desktop and mobile captures.
-- [Synthetic five-zone HVAC page](demo/climatemaster_hvac.html) — in-memory mock climate services only.
-- [Synthetic DHW and diagnostics page](demo/climatemaster_diagnostics_dhw.html).
-- [Application setup and behavior guide](docs/CLIMATEMASTER_APPLICATION.md).
+- [HVAC five-zone desktop/mobile, diagnostics and DHW desktop/mobile screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644825). Download the artifact named climatemaster-synthetic-screenshots. All measurements, states and device names are synthetic.
+- [Synthetic five-zone HVAC fixture](demo/climatemaster_hvac.html): its climate service stub changes only in-memory fixture state.
+- [Synthetic diagnostics and DHW fixture](demo/climatemaster_diagnostics_dhw.html).
+- [Card setup guide](docs/CLIMATEMASTER_APPLICATION.md).
 
-All telemetry, equipment states and water-heater values are synthetic. No screenshot represents a live Glen Ellyn system. Discovery options flow and dashboard placement are not shown because no isolated HA demo instance is available.
+The screenshots do not represent a live HA installation. An HA Options Flow screenshot, isolated HA UI run, and dashboard placement wizard are not available.
 
 ## Implementation status
 
 | Component | Status | Notes |
 |---|---|---|
-| Equipment Model | Implemented and tested with synthetic coordinator data | Local explicit membership, zone IDs, capabilities, native entity bindings, freshness and persistent options. Does not prove physical association. |
-| Discovery/association flow | Implemented; live UI unverified | Options use cached coordinator choices, retain temporarily missing selections and allow explicit zone-to-climate mapping without extra API calls. |
-| HVAC Equipment Device and telemetry | Implemented; live registry unverified | Native measurements require fresh unambiguous point ownership. Loop delta is calculated and labeled. |
-| Parent/Child device relationship | Partially implemented | Parent link only for unique explicit group membership. Existing thermostat registry linking and history-preserving migration remain unverified. |
-| HVAC card | Implemented; mocked frontend tests | Dynamic zones, freshness handling, actual activity only, per-zone mode toggle and temperature +/- through native climate services. Equipment-level Heat/Cool synchronization, fan/humidity controls and verified equipment acknowledgment remain unfinished. |
-| DHW card | Implemented; read-only and synthetic-tested | Shows selected native water_heater state. Shared target, propagation, enablement and heating source capabilities remain unverified. |
-| Diagnostics card | Implemented; synthetic-tested | Uses cached native measurements and labels them; missing compressor, energy and fault mappings remain unavailable. |
-| Equipment command coordinator and mode synchronization | Not implemented | No backend serialization, group synchronization, stale-ack protection or partial-write reporting yet. |
-| Dashboard placement wizard | Not implemented | Native card picker/editor is available; no internal storage files were modified. |
-| Upstairs Smart Home Zones | Intentionally excluded | Retain the firmware upgrade gate. |
-| Hydronic heating and Campton Hills | Out of scope | Not provisioned or changed. |
+| Equipment Model | Implemented and synthetic-tested | Stable local group identity, explicit device membership, zone IDs, capabilities, native entity bindings and freshness. Does not prove physical relationships. |
+| Equipment/zone association Options Flow | Implemented; live UI unverified | Uses cached coordinator choices, retains temporary missing IDs and requires explicit climate bindings. Does not add API requests. |
+| HVAC Equipment Device and telemetry | Implemented; live registry unverified | Exposes fresh unambiguous native points and marks loop differential calculated. No live measurement verification. |
+| Parent/Child registry model | Partial | Parent links only for uniquely assigned group membership. Child registry relationships and migration for existing Template Climate entities are not validated. |
+| HVAC operational card | Implemented; mocked tests pass | Dynamic zones, temperatures, humidity, setpoints, actual activity, power shape/color/pulse, fan rotation, stale handling, target +/- and one-zone mode control. No equipment group synchronization, fan/humidity writes or confirmed equipment acknowledgment. |
+| DHW card | Implemented; read-only synthetic test | Displays selected native water_heater state. Shared target propagation, per-unit enablement, heat source ownership and writes remain unverified. |
+| Diagnostics card | Implemented; synthetic test | Displays cached native points, stale state and native provenance. Compressor, energy, fault mappings and reliable COP remain incomplete. |
+| Native climate service control | Implemented; mocked service dispatch tested | Explicitly supported modes/target feature, ranges, step and freshness are required. Duplicate pending actions suppressed; errors are visible and retryable. No physical write testing. |
+| Equipment mode synchronization | Not implemented | No backend shared-command coordinator, multi-zone updates, stale-ack ordering or partial-failure reporting. |
+| Standalone thermostat custom card | Not implemented | Users can open native More Info from a zone; no separate card-picker component yet. |
+| Dashboard placement wizard | Not implemented | Native card picker and visual editors exist. No internal storage files were edited. |
+| Upstairs Smart Home Zones | Intentionally deferred | Existing firmware gate remains. |
+| Hydronic heat/Campton Hills | Excluded | No provisioning or code implementation. |
 
-## Source control
+## Source control and release candidate
 
 - Repository: [JeffBasso/home-assistant-myuplink](https://github.com/JeffBasso/home-assistant-myuplink)
-- Branch: climatemaster-application
-- Base: release/1.8.6-beta.1; upstream main and release branches remain unchanged.
-- Development candidate: 1.8.6-beta.3
-- Implementation work is committed in independently reviewable changes; see the [branch commit history](https://github.com/JeffBasso/home-assistant-myuplink/commits/climatemaster-application).
-- Key files: equipment_model.py, equipment_entities.py, frontend.py, frontend/climatemaster_hvac_card.js, config_flow.py, climate.py, tests/test_phase4.py, tests/frontend/climatemaster_hvac_card.test.mjs, and the synthetic demo/workflow files.
+- Development branch: climatemaster-application
+- Base: release/1.8.6-beta.1; upstream main and release branch preserved.
+- Manifest candidate: 1.8.6-beta.3; draft notes are in [docs/releases/1.8.6-beta.3.md](docs/releases/1.8.6-beta.3.md).
+- Exact implementation and test commit: d61e4a302beba19d088e2b348ae8ed0654973106.
+- A GitHub Release/tag has not been created. The integration is a development candidate, not published.
+
+Implementation files include equipment_model.py, equipment_entities.py, frontend.py, frontend/climatemaster_hvac_card.js, config_flow.py, climate.py, tests/test_phase4.py, tests/frontend/climatemaster_hvac_card.test.mjs, synthetic demo fixtures and workflows.
 
 ## Testing
 
-The previously verified baseline had 40 Python tests and 11 frontend tests passing. The new HVAC controls add four mocked tests. Current exact-head CI is still being checked; this document will be finalized with those results before handoff.
+At implementation commit d61e4a302beba19d088e2b348ae8ed0654973106:
 
-No live Home Assistant test instance or equipment responses were used. HACS validation remains a repository metadata issue: the fork's GitHub Issues setting and HACS topics need owner/admin action. No administrative settings were changed.
+- Python regression suite: 40 passed.
+- Frontend Node suite: 17 passed.
+- Combined explicit tests: 57 passed, zero failed.
+- Python compilation and changed-module imports: passed.
+- JavaScript syntax: passed.
+- Hassfest: passed.
+- Browser screenshots: four synthetic desktop/mobile captures passed and uploaded.
+- HACS validation: failed on repository Issues/topics metadata requiring owner/admin changes; it is not an app test failure.
 
-## Production readiness and recovery
+Links: [Python/frontend validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644764), [hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644820), [screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644825), [HACS metadata validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644761).
 
-Production configuration, credentials, entity identifiers/history, 600-second polling, firmware retrieval, disabled notifications, downstairs-only Smart Home Zones selection and existing Template Climate ownership remain unchanged.
+No live Home Assistant test instance, cached production response inspection or physical equipment operation was used during this checkpoint.
 
-Before production installation: review exact-head CI and the diff; verify an integration-tree/options backup and rollback; preserve the existing Template Climate entities until ID/history continuity is demonstrated; confirm downstairs associations; and obtain separate approval for installation and restart. Physical equipment command testing remains separately gated.
+## Production readiness and rollback
 
-Rollback is to restore the exact saved production integration directory and prior options, validate configuration, and restart only with approval. No production backup was created in this session because production was not accessed for mutation.
+Production credentials, entry settings, entity IDs/history, 600-second interval, firmware retrieval, notifications-disabled setting, upstairs Smart Home Zones exclusion, and downstairs-only selection were not touched.
+
+Before installation: review the full branch diff and exact tested source commit; create and verify a file-level backup of the current integration tree and config-entry options; retain existing Template Climate entities until unique-ID/recorder continuity is proven; confirm actual equipment memberships; and obtain separate production install/restart approval. Physical equipment write tests remain separately gated.
+
+Rollback: restore the exact saved integration tree and previous config-entry options, validate configuration, then restart only with approval. No production backup was created because production was not changed.
 
 ## Documentation updated
 
-- docs/CLIMATEMASTER_APPLICATION.md: card behavior, native climate services, mock demos and validation.
-- docs/CLIMATEMASTER_ROADMAP.md: implementation checkpoint, capability boundaries, test scope and firmware gate.
-- docs/PHASE4D.md: earlier API candidate checkpoint and handoff notes.
-- docs/patches/climatemaster_handoff_application_checkpoint.patch: sanitized handoff patch.
-- MORNING_REVIEW.md: this status summary.
+- docs/CLIMATEMASTER_APPLICATION.md — card contracts, native service boundaries, freshness and validation.
+- docs/CLIMATEMASTER_ROADMAP.md — latest controls checkpoint, status and test links.
+- docs/PHASE4D.md — beta 3 card verification.
+- docs/patches/climatemaster_handoff_application_checkpoint.patch — sanitized HA handoff payload.
+- docs/releases/1.8.6-beta.3.md — development install/rollback and limitations.
+- MORNING_REVIEW.md — this status and exact evidence.
 
-The actual HA file packages/climatemaster_handoff.md was not edited or verified; apply the sanitized patch using an authorized HA file-edit path.
+The actual HA file packages/climatemaster_handoff.md remains unmodified and not read back. Apply the sanitized payload through an authorized file-edit mechanism and verify it before recording the handoff complete.
 
 ## Prioritized next actions
 
-1. Confirm exact-head Python/frontend, hassfest and screenshot Actions results.
-2. Review the individual climate service controls and test them in an isolated HA instance.
-3. Implement/test equipment-level mode coordination and command acknowledgment through mocked backend writes.
-4. Verify live equipment/zone relationships and DHW capabilities only after approved candidate installation.
-5. Complete diagnostics mappings and dashboard placement workflow.
-6. Reconcile the HA handoff patch and separately plan production migration approval.
+1. Review the card's native climate service controls in an isolated Home Assistant instance.
+2. Implement and mock-test backend equipment-level mode synchronization, serialization, acknowledgment, partial failure and stale-command ordering.
+3. Verify real equipment membership and native data/capabilities from the coordinator only after a separately approved installation.
+4. Validate DHW control ownership and complete diagnostic mappings.
+5. Test migration with existing Template Climate entities and recorder history preserved.
+6. Build dashboard placement only through supported Lovelace APIs; retain the card-picker workflow meanwhile.
+7. Resolve HACS repository metadata with owner/admin action and prepare publication after review.

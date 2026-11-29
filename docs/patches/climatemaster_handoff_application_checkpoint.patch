@@ -17,7 +17,7 @@ Apply the following section by appending it to packages/climatemaster_handoff.md
 
 ### Verification and limits
 
-Candidate commit 9747da1bf074ed90ed0c32abb040cc90f2f9f5fe passed 40 Python regression tests and 15 frontend tests, compile/import checks and hassfest. The screenshot workflow is being expanded for HVAC, DHW and diagnostics at desktop and portrait mobile sizes; see the latest Actions results on the development branch. These are offline/mock results and do not verify a live Home Assistant installation or physical associations.
+Candidate commit 9747da1bf074ed90ed0c32abb040cc90f2f9f5fe passed 40 Python regression tests and 15 frontend tests, compile/import checks and hassfest. The screenshot workflow passed for HVAC, DHW and diagnostics at desktop and portrait mobile sizes; see [screenshot Actions](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644825). These are offline/mock results and do not verify a live Home Assistant installation or physical associations.
 
 Still incomplete: equipment-level Heat/Cool synchronization; native command serialization and equipment acknowledgment; fan/humidity controls; live discovery and confirmation of both equipment groups; testing the Options Flow in an isolated Home Assistant instance; Template Climate entity/history migration; complete compressor/energy/fault and DHW mappings; and dashboard placement wizard. HACS validation still needs owner/admin repository metadata (enable GitHub Issues and add valid HACS topics).
 

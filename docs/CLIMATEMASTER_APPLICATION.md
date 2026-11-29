@@ -26,7 +26,7 @@ The model is idempotent for the same local group definition. A device assigned t
 ## Data behavior and limits
 
 - Zone readings come from cached Smart Home Zones response objects. If a climate entity is explicitly bound, its current values and native `hvac_action` are used. Unbound zone activity remains unavailable rather than inferred.
-- For a fresh, explicitly bound climate entity, the HVAC card offers per-zone power and temperature-step controls through `climate.set_hvac_mode` and `climate.set_temperature`. It uses native HVAC mode lists, temperature range, increment and current unit state. Commands target one entity only; the card does not synchronize the equipment group.
+- For a fresh, explicitly bound climate entity, the HVAC card offers per-zone power and temperature-step controls through `climate.set_hvac_mode` and `climate.set_temperature`. Controls are omitted/disabled unless the entity explicitly advertises the requested HVAC mode or target-temperature feature, step and bounds. Commands target one entity only; no group synchronization is done in the frontend. Pending commands stay distinct from reported state; service failures are shown and can be retried.
 - System utilization appears only for fresh native point 960422 carrying percent units. The known native point is tagged percent if its API unit string is empty.
 - The fan rotates only while fresh point 960433 reports a positive numeric speed. Reduced-motion preference disables animation.
 - Loop differential is calculated entering water temperature minus leaving water temperature and labeled calculated.
@@ -40,7 +40,7 @@ The fixtures under `demo/climatemaster_hvac.html` and `demo/climatemaster_diagno
 
 ## Validation and production gate
 
-Run `.github/workflows/phase4-validation.yaml` for Python regressions, import/compile checks and mocked card tests; run hassfest separately. `.github/workflows/climatemaster-demo.yaml` captures synthetic HVAC, diagnostics and DHW screens. Always record the exact commit SHA associated with each result.
+At implementation commit `d61e4a302beba19d088e2b348ae8ed0654973106`, the Python/frontend workflow passed 40 Python and 17 frontend tests, hassfest passed, and the screenshot workflow captured HVAC plus diagnostics/DHW desktop/mobile images. See [Python/frontend validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644764), [hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644820), and [synthetic screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644825). HACS validation failed only on repository administration metadata [run 46299644761](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644761). These exact source results do not imply live HA validation.
 
 HACS validation currently fails because of repository topic/issues metadata, which requires an owner with repository administration privileges. This is separate from application tests. No repository administration setting was changed.
 

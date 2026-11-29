@@ -81,3 +81,14 @@ For development rollback, revert the reviewed feature commits on `climatemaster-
 ## Verification checkpoint — 2026-11-29
 
 Frontend and regression test source checkpoint: `c42e48714926433fc091b27109ec9452d88a1a19`. The branch workflow now runs the frontend suite on Node.js 22 and the existing Home Assistant Python suite. No pass is claimed yet: local process startup is failing, and the available GitHub Actions/status connector does not expose this branch's run. Confirm CI on this exact commit or a later reviewed commit before calling the milestone validated. Production has not been modified.
+
+
+## Latest application control checkpoint — 2026-11-29
+
+This checkpoint supersedes earlier read-only card wording above. HVAC zone controls are now present for explicitly mapped, fresh climate entities only. The card checks the entity's supported feature bits, supported HVAC modes, target step and min/max range before rendering actions. It sends one-zone climate service calls, prevents duplicate pending actions, shows a failure, allows retry, and waits for HA state rather than locally fabricating confirmation. Heat/Cool synchronization across the equipment group remains a backend task and is not implemented in the card. Fan and humidity writes remain omitted.
+
+The synthetic test fixture provides an in-memory mock service implementation. No production service calls were made. The HVAC demo advertises synthetic feature attributes; diagnostics and DHW demos use synthetic cached entity state.
+
+Exact implementation/test checkpoint: `d61e4a302beba19d088e2b348ae8ed0654973106`, manifest version 1.8.6-beta.3. Exact CI passed 40 Python tests and 17 frontend tests, syntax/import/compile checks, hassfest, and four desktop/mobile screenshot captures. [Validation](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644764), [hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644820), [screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46299644825). HACS remains blocked by repository Issues/topics settings only. No live HA or physical equipment was used.
+
+Beta 3 release notes are in `docs/releases/1.8.6-beta.3.md`. It is a development candidate, not a published release. The repository integration does not expose a GitHub Release creation tool; do not claim a published pre-release.
