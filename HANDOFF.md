@@ -45,7 +45,7 @@ These checks cover tests and synthetic rendering only. There is no isolated Home
 
 ## Unresolved implementation gates
 
-1. Build a backend-owned equipment command coordinator for shared Heat/Cool synchronization; preserve Off zones, setpoints and group isolation, serialize/rate-limit commands, and handle acknowledgment, stale responses and partial failure. Use mocks until an isolated HA test path exists; physical writes require separate approval.
+1. A backend Heat/Cool coordinator now handles explicitly grouped native Smart Home Zone climate entities. Regression checks are pending at this checkpoint. External climate bindings still require verified write ownership and an integration path. Group commands wait for subsequent coordinator telemetry after API acceptance. Physical writes require separate approval.
 2. Verify both physical equipment identities and zone memberships from native coordinator responses or owner-confirmed records. Do not infer the upstairs group or enable its Smart Home Zones before firmware upgrade.
 3. Test the Options Flow, device registry relationships, climate card picker, per-zone services, cancellation/unload and entity availability in an isolated Home Assistant instance.
 4. Verify native DHW controls/propagation and source behavior. Keep application DHW card read-only until control ownership is established.
@@ -68,6 +68,10 @@ Rollback: restore the exact backed-up integration tree and prior config-entry op
 - HANDOFF.md now records the exact implementation, validation evidence, blockers, recovery and next actions.
 - MORNING_REVIEW.md contains the dated executive summary and links.
 - docs/CLIMATEMASTER_APPLICATION.md, docs/CLIMATEMASTER_ROADMAP.md, docs/PHASE4D.md, docs/patches/climatemaster_handoff_application_checkpoint.patch, and docs/releases/1.8.6-beta.3.md remain the detailed project references.
+
+## Native equipment synchronization checkpoint
+
+Writes are serialized by equipment on the native climate service path. The existing API throttle budgets the underlying requests. Heat/Cool preflights native capability and complete fresh membership, preserves non-initiating Off zones and leaves setpoints untouched. Uncertain or partial dispatch stops and requires observation of a new snapshot. External climate bindings block shared dispatch until write ownership is verified. This checkpoint uses simulated equipment only.
 
 ## Next executable task
 

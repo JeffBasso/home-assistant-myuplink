@@ -12,11 +12,13 @@ from homeassistant.components.climate import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import Device, System, Zone
 from .const import CONF_EQUIPMENT_GROUPS, DOMAIN
 from .entity import MyUplinkZoneEntity
+from .equipment_mode import EquipmentModeCoordinator
 from .equipment_model import get_zone_climate_bindings
 
 THERMOSTAT_MODE_MAP: dict[str, HVACMode] = {
@@ -42,9 +44,9 @@ async def async_setup_entry(
 
     coordinator = entry.runtime_data
     entities: list[ClimateEntity] = []
-    bound_zones = get_zone_climate_bindings(
-        entry.options.get(CONF_EQUIPMENT_GROUPS, [])
-    )
+    definitions = entry.options.get(CONF_EQUIPMENT_GROUPS, [])
+    bound_zones = get_zone_climate_bindings(definitions)
+    equipment_modes = EquipmentModeCoordinator(coordinator, definitions)
 
     for system in coordinator.data:
         system: System
@@ -57,7 +59,7 @@ async def async_setup_entry(
                     and f"{device.id}:{zone.id}" not in bound_zones
                 ):
                     entities.append(
-                        MyUplinkZoneClimateEntity(coordinator, device, zone)
+                        MyUplinkZoneClimateEntity(coordinator, device, zone, equipment_modes)
                     )
 
     async_add_entities(entities)
@@ -65,6 +67,10 @@ async def async_setup_entry(
 
 class MyUplinkZoneClimateEntity(MyUplinkZoneEntity, ClimateEntity):
     """Representation a myUplink smart home zone climate entity."""
+
+    def __init__(self, coordinator, device, zone, equipment_modes=None) -> None:
+        super().__init__(coordinator, device, zone)
+        self._equipment_modes = equipment_modes
 
     def _update_from_zone(self, zone: Zone) -> None:
         """Update attrs from zone."""
@@ -116,8 +122,13 @@ class MyUplinkZoneClimateEntity(MyUplinkZoneEntity, ClimateEntity):
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Set new target hvac mode."""
-        await self._zone.update_zone_property(
-            "mode", THERMOSTAT_MODE_MAP_INVERTED.get(hvac_mode, "heatcool")
-        )
+        mode = THERMOSTAT_MODE_MAP_INVERTED.get(hvac_mode)
+        if mode is None:
+            raise HomeAssistantError("Unsupported thermostat mode")
+        if self._equipment_modes is not None and await self._equipment_modes.async_set_mode(
+            self._device.id, self._zone.id, mode
+        ):
+            return
+        await self._zone.update_zone_property("mode", mode)
         self._attr_hvac_mode = hvac_mode
         self.async_write_ha_state()
