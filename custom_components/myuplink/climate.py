@@ -78,6 +78,13 @@ class MyUplinkZoneClimateEntity(MyUplinkZoneEntity, ClimateEntity):
         super().__init__(coordinator, device, zone)
         self._equipment_modes = equipment_modes
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self._equipment_modes is not None:
+            self.async_on_remove(
+                self._equipment_modes.async_add_status_listener(self.async_write_ha_state)
+            )
+
     @property
     def extra_state_attributes(self) -> dict | None:
         if self._equipment_modes is not None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from homeassistant.core import callback
@@ -47,13 +48,28 @@ class EquipmentModeCoordinator:
         self._pending: dict[str, PendingMode] = {}
         self._status: dict[str, dict] = {}
         self._expired: dict[str, list] = {}
+        self._status_listeners: set[Callable[[], None]] = set()
+        self._remove_listener: Callable[[], None] | None = None
+
+    @callback
+    def async_add_status_listener(self, update: Callable[[], None]) -> Callable[[], None]:
+        """Publish command status without broadcasting a telemetry update."""
+        self._status_listeners.add(update)
+        return lambda: self._status_listeners.discard(update)
+
+    def _notify_status(self) -> None:
+        for listener in tuple(self._status_listeners):
+            listener()
 
     def async_start(self) -> None:
         """Observe scheduled refreshes and publish acknowledgment state."""
-        self._remove_listener = self._coordinator.async_add_listener(self.async_observe_snapshot)
+        if self._definitions:
+            self._remove_listener = self._coordinator.async_add_listener(self.async_observe_snapshot)
 
     def async_close(self) -> None:
-        self._remove_listener()
+        if self._remove_listener is not None:
+            self._remove_listener()
+        self._status_listeners.clear()
         for pending in self._pending.values():
             if pending.timer is not None:
                 pending.timer.cancel()
@@ -103,7 +119,7 @@ class EquipmentModeCoordinator:
         if self._pending.get(equipment_id) is pending:
             self._expired[equipment_id] = self._coordinator.data
             self._finish(equipment_id, pending, "expired")
-            self._coordinator.async_update_listeners()
+            self._notify_status()
 
     def _await_observation(self, equipment_id: str, pending: PendingMode) -> None:
         pending.dispatched = True
@@ -115,7 +131,8 @@ class EquipmentModeCoordinator:
         self._set_status(
             equipment_id, pending, "uncertain" if pending.uncertain else "awaiting_telemetry"
         )
-        self._coordinator.async_update_listeners()
+        self.async_observe_snapshot()
+        self._notify_status()
 
     async def async_set_mode(self, device_id: str, zone_id: int, mode: str) -> bool:
         """Dispatch a grouped command or leave standalone behavior to the caller."""
