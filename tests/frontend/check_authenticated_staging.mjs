@@ -60,6 +60,7 @@ try {
       if (layout === "desktop") {
         await page.goto(origin + "/climatemaster-staging/staging?edit=1");
         await page.getByRole("button", { name: "Add card", exact: true }).click({ timeout: 10000 });
+        await page.locator('hui-dialog-create-card ha-tab-group-tab[panel="card"]').click();
         const picker = page.locator("hui-card-picker");
         await picker.locator("ha-input-search").evaluate((search) => {
           search.value = "ClimateMaster";
