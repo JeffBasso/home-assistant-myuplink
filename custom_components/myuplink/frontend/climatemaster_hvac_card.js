@@ -189,14 +189,150 @@ class ClimateMasterHvacCardEditor extends HTMLElement {
   }
 }
 
-if (!customElements.get(CARD_TYPE)) customElements.define(CARD_TYPE, ClimateMasterHvacCard);
-if (!customElements.get("climatemaster-hvac-card-editor")) {
-  customElements.define("climatemaster-hvac-card-editor", ClimateMasterHvacCardEditor);
+const DIAGNOSTIC_GROUPS = {
+  "Equipment operation": ["960130", "960422", "960433"],
+  "Geothermal loop": ["960442", "960445", "960446", "960447"],
+  "Air delivery": ["960430"],
+  "Domestic hot water": ["800145", "800150", "800148", "800457", "800458", "160142"],
+};
+const DIAGNOSTIC_NAMES = {
+  "960130": "Operating mode", "960422": "Native unit capacity", "960433": "Central blower speed",
+  "960442": "Loop flow rate", "960445": "Entering water temperature",
+  "960446": "Leaving water temperature", "960447": "Loop water pressure",
+  "960430": "Leaving air temperature", "800145": "DHW target", "800150": "DHW mode",
+  "800148": "DHW efficiency mode", "800457": "DHW upper water temperature",
+  "800458": "DHW lower water temperature", "160142": "DHW heating activity",
+};
+
+class ClimateMasterDiagnosticsCard extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: "open" }); }
+  static getConfigElement() { return document.createElement("climatemaster-diagnostics-editor"); }
+  static getStubConfig() { return { equipment_entity: "" }; }
+  setConfig(config) { this._config = config || {}; this._render(); }
+  set hass(hass) { this._hass = hass; this._render(); }
+  getCardSize() { return 6; }
+  _render() {
+    if (!this._config || !this._hass) return;
+    const state = this._hass.states[this._config.equipment_entity];
+    const attrs = state?.attributes || {};
+    const fresh = Boolean(state && Date.now() - Date.parse(state.last_reported || state.last_updated) <= MAX_STALE_MS);
+    const measurements = attrs.measurements || {};
+    const groups = Object.entries(DIAGNOSTIC_GROUPS).map(([group, ids]) => {
+      const rows = ids.filter((id) => measurements[id]).map((id) => {
+        const metric = measurements[id];
+        const current = fresh && metric.fresh;
+        return `<button class="metric ${current ? "" : "muted"}" data-id="${id}" aria-label="${DIAGNOSTIC_NAMES[id]}: ${current ? metric.value : "stale or unavailable"}">
+          <span>${DIAGNOSTIC_NAMES[id]}</span><b>${current ? (metric.value ?? "—") : "—"} ${this._escape(metric.unit || "")}</b>
+          <small>${metric.native ? "Native measurement" : "Unavailable"} · ${current ? "Current" : "Stale / unavailable"}</small></button>`;
+      }).join("");
+      return rows ? `<section><h2>${group}</h2><div class="metrics">${rows}</div></section>` : "";
+    }).join("");
+    this.shadowRoot.innerHTML = `<style>${ClimateMasterDiagnosticsCard.styles}</style><ha-card>
+      <header><h1>Equipment diagnostics</h1><span>${fresh ? this._escape(state.state) : "Stale / unavailable"}</span></header>
+      ${groups || '<p>No cached diagnostic measurements are available.</p>'}
+      <footer>Select a metric to open Home Assistant history when its native entity is configured.</footer>
+      </ha-card>`;
+    this.shadowRoot.querySelectorAll(".metric").forEach((button) => button.addEventListener("click", () => {
+      const entities = this._config.history_entities || [];
+      const entity = entities.find((id) => this._hass.states[id]?.attributes?.parameter_id === Number(button.dataset.id));
+      if (entity) this.dispatchEvent(new CustomEvent("hass-more-info", {
+        bubbles: true, composed: true, detail: { entityId: entity },
+      }));
+    }));
+  }
+  _escape(value) { return String(value ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+  static get styles() { return `:host{display:block}ha-card{padding:14px}header{display:flex;justify-content:space-between;align-items:center}
+    h1{font-size:20px;margin:0}h2{font-size:14px;margin:14px 0 6px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .metric{font:inherit;text-align:left;color:inherit;border:1px solid var(--divider-color,#344653);border-radius:8px;padding:8px;background:var(--secondary-background-color,transparent)}
+    .metric span,.metric small{display:block}.metric b{display:block;margin-top:4px}.metric small{font-size:10px;color:var(--secondary-text-color);margin-top:4px}
+    .muted{opacity:.65}footer{font-size:10px;color:var(--secondary-text-color);margin-top:10px}
+    @media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>`; }
 }
+
+class ClimateMasterDiagnosticsEditor extends HTMLElement {
+  setConfig(config) { this._config = config || {}; this._render(); }
+  set hass(hass) { this._hass = hass; this._render(); }
+  _render() {
+    if (!this._config || this._form) return;
+    this.innerHTML = "<ha-form></ha-form>"; this._form = this.querySelector("ha-form"); this._form.hass = this._hass;
+    this._form.data = { equipment_entity: this._config.equipment_entity || "", history_entities: this._config.history_entities || [] };
+    this._form.schema = [
+      { name: "equipment_entity", selector: { entity: { domain: "sensor" } } },
+      { name: "history_entities", selector: { entity: { multiple: true, domain: "sensor" } } },
+    ];
+    this._form.computeLabel = (s) => s.name === "equipment_entity" ? "Equipment Model entity" : "Native diagnostic sensors for history links (optional)";
+    this._form.addEventListener("value-changed", (event) => this.dispatchEvent(new CustomEvent("config-changed", {
+      bubbles: true, composed: true, detail: { config: { ...this._config, ...event.detail.value } },
+    })));
+  }
+}
+
+class ClimateMasterDhwCard extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: "open" }); }
+  static getConfigElement() { return document.createElement("climatemaster-dhw-editor"); }
+  static getStubConfig() { return { entities: [] }; }
+  setConfig(config) { this._config = config || {}; this._render(); }
+  set hass(hass) { this._hass = hass; this._render(); }
+  getCardSize() { return Math.max(2, (this._config?.entities?.length || 1) * 2); }
+  _render() {
+    if (!this._config || !this._hass) return;
+    const tiles = (this._config.entities || []).map((id) => {
+      const s = this._hass.states[id]; const a = s?.attributes || {};
+      const stamp = Date.parse(s?.last_reported || s?.last_updated || "");
+      const current = s && Number.isFinite(stamp) && Date.now() - stamp <= MAX_STALE_MS &&
+        !["unknown", "unavailable"].includes(s.state);
+      const unit = a.temperature_unit || "°";
+      return `<article class="${current ? "" : "muted"}"><h2>${this._escape(a.friendly_name || id)}</h2>
+        <div class="values"><span><small>Water</small><b>${current && a.current_temperature != null ? a.current_temperature + unit : "—"}</b></span>
+        <span><small>Target</small><b>${current && a.target_temperature != null ? a.target_temperature + unit : "—"}</b></span>
+        <span><small>Operation</small><b>${current ? this._escape(a.current_operation || s.state) : "Unavailable"}</b></span></div>
+        <small>${current ? "Native water heater entity" : "Stale / unavailable"}</small></article>`;
+    }).join("");
+    this.shadowRoot.innerHTML = `<style>${ClimateMasterDhwCard.styles}</style><ha-card>
+      <header><h1>${this._escape(this._config.name || "Domestic hot water")}</h1></header>
+      <div class="tiles">${tiles || "<p>Select supported native water heater entities in the card editor.</p>"}</div>
+      <footer>Read only · Targets and write propagation are shown only through native entity state</footer></ha-card>`;
+  }
+  _escape(value) { return String(value ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+  static get styles() { return `:host{display:block}ha-card{padding:14px}header{display:flex;justify-content:space-between}
+    h1{font-size:20px;margin:0}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    article{border:1px solid var(--divider-color,#344653);border-radius:9px;padding:10px;background:var(--secondary-background-color,transparent)}
+    article h2{font-size:15px;margin:0 0 10px}.values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .values small,article>small{display:block;color:var(--secondary-text-color);font-size:10px}.values b{display:block;margin-top:2px;font-size:16px}
+    .muted{opacity:.65}footer{font-size:10px;color:var(--secondary-text-color);margin-top:10px}
+    @media(max-width:600px){.tiles{grid-template-columns:1fr}}</style>`; }
+}
+class ClimateMasterDhwEditor extends HTMLElement {
+  setConfig(config) { this._config = config || {}; this._render(); }
+  set hass(hass) { this._hass = hass; this._render(); }
+  _render() {
+    if (!this._config || this._form) return;
+    this.innerHTML = "<ha-form></ha-form>"; this._form = this.querySelector("ha-form"); this._form.hass = this._hass;
+    this._form.data = { name: this._config.name || "Domestic hot water", entities: this._config.entities || [] };
+    this._form.schema = [
+      { name: "name", selector: { text: {} } },
+      { name: "entities", selector: { entity: { multiple: true, domain: "water_heater" } } },
+    ];
+    this._form.computeLabel = (s) => s.name === "name" ? "Display name" : "Supported native water heater entities";
+    this._form.addEventListener("value-changed", (event) => this.dispatchEvent(new CustomEvent("config-changed", {
+      bubbles: true, composed: true, detail: { config: { ...this._config, ...event.detail.value } },
+    })));
+  }
+}
+
+const CARD_DEFINITIONS = [
+  [CARD_TYPE, ClimateMasterHvacCard, "climatemaster-hvac-card-editor", ClimateMasterHvacCardEditor,
+    "ClimateMaster HVAC", "Responsive equipment status and dynamically discovered thermostat zones."],
+  ["climatemaster-diagnostics-card", ClimateMasterDiagnosticsCard, "climatemaster-diagnostics-editor",
+    ClimateMasterDiagnosticsEditor, "ClimateMaster Diagnostics", "Shared native equipment diagnostics and history links."],
+  ["climatemaster-dhw-card", ClimateMasterDhwCard, "climatemaster-dhw-editor", ClimateMasterDhwEditor,
+    "ClimateMaster Domestic Hot Water", "Read-only view of native Home Assistant water heater entities."],
+];
 window.customCards = window.customCards || [];
-if (!window.customCards.some((card) => card.type === CARD_TYPE)) {
-  window.customCards.push({
-    type: CARD_TYPE, name: "ClimateMaster HVAC",
-    description: "Responsive read-only equipment status and dynamically discovered thermostat zones.",
-  });
+for (const [type, card, editor, editorClass, name, description] of CARD_DEFINITIONS) {
+  if (!customElements.get(type)) customElements.define(type, card);
+  if (!customElements.get(editor)) customElements.define(editor, editorClass);
+  if (!window.customCards.some((item) => item.type === type)) window.customCards.push({ type, name, description });
 }
