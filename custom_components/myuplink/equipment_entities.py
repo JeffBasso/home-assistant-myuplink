@@ -170,7 +170,7 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
                     if parameter.value is not None
                     else parameter.string_value
                 ),
-                "unit": parameter.unit,
+                "unit": PERCENTAGE if parameter_id == 960422 and not parameter.unit else parameter.unit,
                 "measured_at": parameter.timestamp,
                 "source_device_id": device.id,
                 "native": True,
