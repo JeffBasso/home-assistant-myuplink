@@ -258,8 +258,10 @@ class SelectionAndRefreshTests(IsolatedAsyncioTestCase):
             for key in schema.schema
             if getattr(key, "schema", None) == CONF_SMART_HOME_ZONE_DEVICE_IDS
         )
-        self.assertEqual(schema.schema[field].config.options, choices)
-        self.assertTrue(schema.schema[field].config.multiple)
+        selector_config = schema.schema[field]
+        select_config = selector_config.get("select", selector_config)
+        self.assertEqual(select_config["options"], choices)
+        self.assertTrue(select_config["multiple"])
 
     async def test_diagnostics_report_uses_only_selected_cached_zones(self):
         systems = await self.client.get_systems()
@@ -307,7 +309,7 @@ class SelectionAndRefreshTests(IsolatedAsyncioTestCase):
         await self.client.get_systems()
         self.paths.clear()
         self.client._subscriptions["synthetic-system-00"] = (
-            0.0,
+            __import__("time").monotonic() - 21601,
             datetime.now(timezone.utc) + timedelta(days=1),
         )
         await self.client.get_systems()
@@ -350,7 +352,7 @@ class SelectionAndRefreshTests(IsolatedAsyncioTestCase):
             system=SimpleNamespace(api=SimpleNamespace(entry=SimpleNamespace(options={}))),
         )
         entity = object.__new__(MyUplinkParameterEntity)
-        entity._coordinator = SimpleNamespace(last_update_success=True)
+        entity.coordinator = SimpleNamespace(last_update_success=True)
         entity._device = device
         self.assertFalse(entity.available)
 
@@ -507,7 +509,7 @@ class AuthorizationTests(IsolatedAsyncioTestCase):
             datetime.now(timezone.utc) + timedelta(hours=1),
         )
         self.system.premium_manage = True
-        self.system.subscription_fresh = True
+        self.system.subscription_fresh = False
         self.client._request = AsyncMock(return_value=FakeResponse(status=401))
         with self.assertRaises(ClientResponseError):
             await self.client._update_subscription_metadata(self.system)
