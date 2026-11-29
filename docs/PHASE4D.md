@@ -216,3 +216,14 @@ The HVAC frontend source and its regression tests are present at source/test com
 - `packages/climatemaster_handoff.md` was not modified. The current sanitized patch is `docs/patches/climatemaster_handoff_application_checkpoint.patch`; apply and read back through an authorized HA file editor before saying the handoff is reconciled.
 
 See `docs/CLIMATEMASTER_ROADMAP.md` and `docs/CLIMATEMASTER_APPLICATION.md`. Production installation still requires review, file/config backup and explicit activation approval. Physical equipment testing remains a separate approval gate.
+
+
+## Application candidate checkpoint — native per-zone HVAC controls
+
+- Current application candidate: myUplink manifest 1.8.6-beta.3 on climatemaster-application; the upstream 1.8.5 baseline and production Home Assistant remain unchanged.
+- The HVAC card now offers per-zone mode and target-temperature adjustments for fresh, explicitly bound climate entities via Home Assistant climate services. It derives allowable mode and target bounds/step from the entity state, suppresses duplicate pending writes, blocks stale/unavailable targets, and displays a pending or failed status without optimistically changing reported telemetry. It does not synchronize the equipment group or call myUplink directly.
+- Offline tests invoke mocked Home Assistant service calls and cover service payloads, per-zone targeting, range/increment use, stale-state rejection, duplicate pending suppression and service failure.
+- Candidate 9747da1bf074ed90ed0c32abb040cc90f2f9f5fe passed 40 Python tests and 15 frontend tests, compile/import and hassfest. See [Python/frontend Actions](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46298954878) and [hassfest Actions](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46298954846). This CI run tested mocked behavior only; no live HA or equipment writes.
+- The synthetic HVAC browser fixture now enables buttons through an in-memory mock only. A second synthetic page demonstrates read-only DHW and diagnostics. The screenshot workflow captures desktop and mobile variants for both.
+- Remaining limits: no group mode sync, backend command acknowledgment/serialization, fan/humidity write controls, live entity/registry verification, individual single-thermostat card, dashboard placement wizard, or verified DHW write capability. HACS metadata still requires repository owner action. Production remains gated.
+- Reference docs: docs/CLIMATEMASTER_APPLICATION.md, docs/CLIMATEMASTER_ROADMAP.md, docs/patches/climatemaster_handoff_application_checkpoint.patch and MORNING_REVIEW.md. The actual packages/climatemaster_handoff.md remains pending authorized edit and readback.
