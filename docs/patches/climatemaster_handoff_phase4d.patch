@@ -1,6 +1,6 @@
 --- a/packages/climatemaster_handoff.md
 +++ b/packages/climatemaster_handoff.md
-@@ -374,28 +374,33 @@
+@@ -374,28 +374,38 @@
 -## Development sequence and Phase 4C infrastructure checkpoint
 -
 -### Phase gates
@@ -53,7 +53,11 @@
 +
 +No production migration or activation has occurred. After the owner approves installation, keep the existing config entry and credentials, preserve the 600-second interval, firmware-on and notifications-off options, and leave the global Smart Home Zones toggle enabled. Install only the reviewed versioned package. Since the new selector is unavailable until the candidate loads, the first setup treats the absent selection as migration-required and performs zero zone requests; zone data may be temporarily unavailable. Immediately after candidate setup populates choices from cached device records, open myUplink options, select only the five supported downstairs devices, leave upstairs unselected, save, and let the existing options flow reload the integration. Verify the saved selection and zone data before continuing. This transient gap is an acknowledged limitation and must be disclosed before approval; do not represent the transition as seamless.
 +
-+Before installation, retain the verified configuration/database snapshot and additionally make a file-level copy of the current `custom_components/myuplink/` tree plus a record of current config-entry options. The current session's allowed HA file tools cannot write under `custom_components/`; that narrow copy has not yet been made or verified. Use an authorized File Editor/SSH access path before installing. Rollback restores those exact component files and options, validates configuration, and restarts Core only with approval. Use the whole-instance snapshot only if narrow rollback is not available and after considering its broader effect.
++A local Home Assistant snapshot named `Pre-myUplink-Phase4D-config-database` was created and verified with configuration and recorder database included, no failed parts, and no Apps. Restore was not tested; this is broad recovery.
++The narrow rollback set is verified: six existing `.pre-phase4.bak` Python files match active files byte-for-byte; `manifest.json.pre-phase4d.bak`, `strings.json.pre-phase4d.bak`, and `translations/en.json.pre-phase4d.bak` match active files; `options.pre-phase4d.json.bak` matches current config-entry options and contains no credentials.
++The candidate adds active `diagnostics.py`; rollback removes that added file. Backup-only files remain local to HA and are not in the package. No active production source, options, identity, or runtime behavior was changed while preparing backups.
+
++Rollback restores the exact backed-up integration files and config-entry options, validates configuration, then restarts Core only with owner approval. Use the broad snapshot only if narrow rollback fails and after considering its wider impact.
 +
 +### Live validation and Phase 5 gate
 +
