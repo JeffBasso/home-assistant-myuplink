@@ -38,6 +38,10 @@ async def test_entry_modes_and_equipment_options(hass, with_frontend):
             "fetch_notifications": False,
             "enable_smart_home_mode": False,
             "smart_home_zone_device_ids": ["synthetic-device"],
+            CONF_EQUIPMENT_GROUPS: [{
+                "id": "synthetic_equipment", "name": "Synthetic Equipment",
+                "equipment_type": "geothermal_hvac", "device_ids": ["synthetic-device"],
+            }],
         },
     )
     entry.add_to_hass(hass)
@@ -90,7 +94,16 @@ async def test_entry_modes_and_equipment_options(hass, with_frontend):
             {"entity_id": native_climate, "hvac_mode": "cool"}, blocking=True,
         )
         write.assert_awaited_once_with("synthetic-device", "1", "mode", "cool")
+        assert hass.states.get(native_climate).state == "heat"
+        coordinator = entry.runtime_data
+        fresh = await get_systems(coordinator.data[0].api)
+        fresh[0].devices[0].zones[0].raw_data["mode"] = "cool"
+        coordinator.async_set_updated_data(fresh)
         assert hass.states.get(native_climate).state == "cool"
+        model_id = registry.async_get_entity_id(
+            "sensor", DOMAIN, "myuplink_equipment_synthetic_equipment_model"
+        )
+        assert hass.states.get(model_id).attributes["zone_entities"] == [native_climate]
 
         hass.states.async_set("climate.reference_thermostat", "heat")
         flow = hass.config_entries.options
@@ -127,7 +140,14 @@ async def test_entry_modes_and_equipment_options(hass, with_frontend):
         assert native_after_mapping is None or native_after_mapping.state == "unavailable"
         assert hass.states.get("climate.reference_thermostat").state == "heat"
         assert await hass.config_entries.async_unload(entry.entry_id)
-        assert hass.states.get(model_id) is None
+        inactive_model = hass.states.get(model_id)
+        assert inactive_model is None or inactive_model.state == "unavailable"
+        assert registry.async_get_entity_id(
+            "sensor", DOMAIN, "myuplink_equipment_synthetic_equipment_model"
+        ) == model_id
+        assert registry.async_get_entity_id(
+            "climate", DOMAIN, "myuplink_synthetic-device_1_thermostat"
+        ) == native_climate
 
 async def test_native_dashboard_placement_preserves_existing_views(hass, hass_ws_client):
     """Use Home Assistant's storage-mode editor API against isolated data."""
