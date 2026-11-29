@@ -100,19 +100,17 @@ def _coordinator_devices(data: list[System]) -> dict[str, Device]:
 
 
 def _group_capabilities(
-    devices: tuple[Device, ...], zones: tuple[ZoneMember, ...]
+    parameter_sources: dict[int, tuple[Device, Parameter]],
+    zones: tuple[ZoneMember, ...],
 ) -> frozenset[str]:
-    """Derive features only from fields and points actually present."""
-    capabilities: set[str] = set()
-    parameter_ids = {
-        parameter.id for device in devices for parameter in device.parameters
+    """Expose only fresh unambiguous equipment points and discovered zone features."""
+    capabilities: set[str] = {
+        capability
+        for parameter_id in parameter_sources
+        if (capability := PARAMETER_CAPABILITIES.get(parameter_id))
     }
-    for parameter_id, capability in PARAMETER_CAPABILITIES.items():
-        if parameter_id in parameter_ids:
-            capabilities.add(capability)
-
-    zone_capabilities = set().union(*(zone.capabilities for zone in zones)) if zones else set()
-    capabilities.update(zone_capabilities)
+    if zones:
+        capabilities.update(set().union(*(zone.capabilities for zone in zones)))
 
     if any(name in capabilities for name in ("heating_setpoint", "cooling_setpoint")):
         capabilities.add("thermostat_temperature_control")
@@ -225,11 +223,7 @@ def build_equipment_models(
         )
         unavailable_ids = tuple(device_id for device_id in device_ids if device_id not in available_ids)
         zone_tuple = tuple(zones)
-        capabilities = set(_group_capabilities(devices, zone_tuple))
-        for parameter_id in parameter_sources:
-            capability = PARAMETER_CAPABILITIES.get(parameter_id)
-            if capability:
-                capabilities.add(capability)
+        capabilities = set(_group_capabilities(parameter_sources, zone_tuple))
 
         firmware = {
             device.id: device.firmware_info.current_version
