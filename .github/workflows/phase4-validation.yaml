@@ -2,7 +2,7 @@ name: Phase 4 development validation
 
 on:
   push:
-    branches: [phase4-candidate]
+    branches: [phase4-candidate, 'release/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
