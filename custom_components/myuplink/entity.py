@@ -10,7 +10,8 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .api import Device, Parameter, System, Zone
-from .const import CONF_DISCONNECTED_AVAILABLE, DOMAIN
+from .const import CONF_DISCONNECTED_AVAILABLE, CONF_EQUIPMENT_GROUPS, DOMAIN
+from .equipment_model import get_equipment_parent_id
 
 
 class MyUplinkSystemEntity(CoordinatorEntity):
@@ -72,8 +73,13 @@ class MyUplinkDeviceEntity(CoordinatorEntity):
             # Assumes first word in raw name is manufacturer
             model = " ".join(name_data[1:])
             manufacturer = name_data[0]
+        options = self._device.system.api.entry.options
+        parent_id = get_equipment_parent_id(
+            self._device.id, options.get(CONF_EQUIPMENT_GROUPS, [])
+        )
         return DeviceInfo(
             identifiers={(DOMAIN, self._device.id)},
+            via_device=(DOMAIN, f"equipment_{parent_id}") if parent_id else None,
             manufacturer=manufacturer,
             model=model,
             name=self._device.name,
