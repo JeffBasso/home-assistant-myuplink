@@ -25,6 +25,8 @@ jobs:
           done
           cat /tmp/climatemaster-demo-server.log
           exit 1
+      - name: Prepare screenshot directory
+        run: mkdir -p artifacts
       - name: Capture five-zone desktop screen
         run: npx --yes playwright@1.55.0 screenshot --browser chromium --viewport-size "1440,1100" --full-page http://127.0.0.1:8765/demo/climatemaster_hvac.html artifacts/climatemaster-desktop.png
       - name: Capture five-zone mobile screen
