@@ -98,7 +98,7 @@ Keep one config entry and OAuth session. The generic myUplink transport, quota s
 - **Equipment Model**: the single authoritative internal representation of physical equipment, its confirmed membership, capability profile, and local association overrides.
 - **HVAC Equipment Device**: the Home Assistant device-registry entry representing a confirmed physical HVAC unit. It serves as the **Parent Device** only when verified thermostat Child Devices are linked to it.
 - **Child Device**: a thermostat's Home Assistant device-registry representation only when the physical equipment relationship is verified. Otherwise it remains an independent device with no inferred parent.
-- Use source names such as `EquipmentModel` and `HVACEquipmentDevice`; never introduce `Phantom*` classes, variables, labels, or translations. Configuration labels use “Equipment Model,” “HVAC Equipment Device,” “Parent Device,” and “Child Device” consistently.
+- Use source names such as `EquipmentModel` and `HVACEquipmentDevice`; do not use deprecated terminology in class, variable, option, label, or translation names. Configuration labels use “Equipment Model,” “HVAC Equipment Device,” “Parent Device,” and “Child Device” consistently.
 - Use Home Assistant Core 2026.11.3 registry conventions: `DeviceInfo` with stable identifiers for the HVAC Equipment Device; `ChildDeviceInfo(parent_device_id=...)` for a verified child, with the parent registered first in the same config entry/subentry. Do not introduce new uses of deprecated `via_device`.
 - Do not rename registered entity IDs or unique IDs to standardize display terminology. No master thermostat is defined.
 
