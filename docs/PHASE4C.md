@@ -41,3 +41,14 @@ The existing hassfest workflow passed for commit 2935225261c0bda4686aa52a72a893a
 ## Installation, activation and rollback gate
 
 Do not install or activate a candidate in production before the pre-activation checks pass and the owner approves production activation. Keep the existing HA backup files and known-working patched 1.8.5 intact. A candidate rollback must restore the exact pre-activation component backup and use a separately approved Core restart only if the integration requires it. Do not use a full Home Assistant restore to undo only an integration file change.
+## Public-fork allowlist review — proposed, not implemented
+
+Read-only inspection of the staged candidate source found a production-specific set of five device identifiers in api.py. MyUplink.get_zones requests Smart Home Zones only when the global CONF_ENABLE_SMART_HOME_ZONE option is true and the device ID belongs to that set. The production IDs are not included in this repository.
+
+The current candidate OptionsFlow has one global Smart Home Zones Boolean. It has no per-device selector. async_setup_entry stores its DataUpdateCoordinator on entry.runtime_data after initial refresh, and the MyUplink instance receives the ConfigEntry. This provides a local cached-data path for choices without introducing another cloud request.
+
+Recommended review proposal: replace the source-code allowlist with a CONF_SMART_HOME_ZONE_DEVICE_IDS multi-select config-entry option. Populate selector choices from device records already present in entry.runtime_data; retain previously selected IDs as options when a device is temporarily missing. The global Smart Home Zones Boolean remains the master on/off switch. An empty selected list produces zero zone requests; the five supported downstairs devices must be selected explicitly after the feature is installed. Regular points, other device telemetry, polling cadence, credentials, and entity identifiers are unaffected.
+
+This proposal keeps physical IDs in the local HA config entry, not in the public integration source, fixtures, logs, or CI. It changes the options UI and the initial migration behavior, so it requires owner design approval before implementation.
+
+Required mocked regression cases if approved: schema empty default; selecting several synthetic devices requests zones only for those devices; global disable suppresses all zone requests; selected IDs remain represented while temporarily absent; newly discovered device choices use cached data; options reload preserves selection; telemetry remains available when optional zone data times out. Check that no options-flow path initiates a cloud refresh.
