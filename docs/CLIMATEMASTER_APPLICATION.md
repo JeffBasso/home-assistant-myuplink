@@ -45,3 +45,21 @@ At implementation commit `d61e4a302beba19d088e2b348ae8ed0654973106`, the Python/
 HACS validation currently fails because of repository topic/issues metadata, which requires an owner with repository administration privileges. This is separate from application tests. No repository administration setting was changed.
 
 Production installation remains gated on exact-commit CI, code review, backup/rollback verification, and explicit approval for installation/restart. No physical equipment command is authorized by this development card documentation.
+
+## Dashboard placement
+
+Use the standard Home Assistant dashboard editor for storage-mode dashboards. To dedicate a dashboard to ClimateMaster, create it through **Settings → Dashboards**, open it, add a view, then choose the ClimateMaster cards from **Add card**. For an existing dashboard, edit the desired view and add the cards individually. Save after checking the preview. Select the Equipment Model for HVAC and diagnostics, or choose climate entities for a standalone HVAC card. Select native water heater entities for DHW. Existing cards and views stay in place when adding individual cards.
+
+For a dashboard you manage in YAML, add only the desired card blocks to the appropriate view's card list. Replace the illustrative IDs using the editor or the entity registry.
+
+```yaml
+- type: custom:climatemaster-hvac-card
+  equipment_entity: sensor.example_equipment_model
+- type: custom:climatemaster-diagnostics-card
+  equipment_entity: sensor.example_equipment_model
+- type: custom:climatemaster-dhw-card
+  entities:
+    - water_heater.example
+```
+
+Confirm the card picker, entity selections and desktop/mobile behavior in an isolated dashboard before applying any production layout change. Use the same editor to remove only the new cards if needed.

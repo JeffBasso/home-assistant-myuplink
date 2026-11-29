@@ -81,6 +81,10 @@ The card offers a native mode selector for fresh, available thermostats. Standal
 
 The calculated loop differential shares one implementation between the native sensor and diagnostics card. It requires finite values from fresh native points with matching known temperature units and retains source IDs and timestamps. Unsupported compressor, energy and fault telemetry remain unavailable pending verified mappings.
 
+## Dashboard and browser checkpoint
+
+The dashboard editor and YAML card blocks are documented for dedicated dashboards, existing views and individual placement. Diagnostics and DHW visual form editors now refresh their inputs and Home Assistant context. CI asserts synthetic browser behavior and captures desktop/mobile screenshots. A real Lovelace layout migration still requires acceptance in an isolated dashboard.
+
 ## Next executable task
 
 The first isolated Core run exposed a missing frontend-initialization guard. The integration now orders itself after the frontend when configured and skips card registration in headless Core. Review the next remote Actions job for isolated Core setup, a native climate service, the equipment Options Flow and unload. The fixture supplies synthetic data and replaces OAuth and myUplink writes. Continue with native DHW capability coverage. Keep group synchronization and physical commands gated until mocked coordination and owner approval are complete.

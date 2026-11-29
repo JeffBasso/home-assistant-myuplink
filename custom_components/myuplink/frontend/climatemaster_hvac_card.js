@@ -294,7 +294,7 @@ class ClimateMasterHvacCardEditor extends HTMLElement {
     this._form.computeLabel = (schema) => ({
       name: "Equipment name",
       equipment_entity: "Equipment Model entity (dynamic zones)",
-      zones: "Thermostats (legacy explicit fallback)",
+      zones: "Standalone thermostat entities",
     })[schema.name];
   }
 }
@@ -377,17 +377,21 @@ class ClimateMasterDiagnosticsEditor extends HTMLElement {
   setConfig(config) { this._config = config || {}; this._render(); }
   set hass(hass) { this._hass = hass; this._render(); }
   _render() {
-    if (!this._config || this._form) return;
-    this.innerHTML = "<ha-form></ha-form>"; this._form = this.querySelector("ha-form"); this._form.hass = this._hass;
+    if (!this._config) return;
+    if (!this._form) {
+      this.innerHTML = "<ha-form></ha-form>";
+      this._form = this.querySelector("ha-form");
+      this._form.addEventListener("value-changed", (event) => this.dispatchEvent(new CustomEvent("config-changed", {
+        bubbles: true, composed: true, detail: { config: { ...this._config, ...event.detail.value } },
+      })));
+    }
+    this._form.hass = this._hass;
     this._form.data = { equipment_entity: this._config.equipment_entity || "", history_entities: this._config.history_entities || [] };
     this._form.schema = [
       { name: "equipment_entity", selector: { entity: { domain: "sensor" } } },
       { name: "history_entities", selector: { entity: { multiple: true, domain: "sensor" } } },
     ];
     this._form.computeLabel = (s) => s.name === "equipment_entity" ? "Equipment Model entity" : "Native diagnostic sensors for history links (optional)";
-    this._form.addEventListener("value-changed", (event) => this.dispatchEvent(new CustomEvent("config-changed", {
-      bubbles: true, composed: true, detail: { config: { ...this._config, ...event.detail.value } },
-    })));
   }
 }
 
@@ -431,17 +435,21 @@ class ClimateMasterDhwEditor extends HTMLElement {
   setConfig(config) { this._config = config || {}; this._render(); }
   set hass(hass) { this._hass = hass; this._render(); }
   _render() {
-    if (!this._config || this._form) return;
-    this.innerHTML = "<ha-form></ha-form>"; this._form = this.querySelector("ha-form"); this._form.hass = this._hass;
+    if (!this._config) return;
+    if (!this._form) {
+      this.innerHTML = "<ha-form></ha-form>";
+      this._form = this.querySelector("ha-form");
+      this._form.addEventListener("value-changed", (event) => this.dispatchEvent(new CustomEvent("config-changed", {
+        bubbles: true, composed: true, detail: { config: { ...this._config, ...event.detail.value } },
+      })));
+    }
+    this._form.hass = this._hass;
     this._form.data = { name: this._config.name || "Domestic hot water", entities: this._config.entities || [] };
     this._form.schema = [
       { name: "name", selector: { text: {} } },
       { name: "entities", selector: { entity: { multiple: true, domain: "water_heater" } } },
     ];
     this._form.computeLabel = (s) => s.name === "name" ? "Display name" : "Supported native water heater entities";
-    this._form.addEventListener("value-changed", (event) => this.dispatchEvent(new CustomEvent("config-changed", {
-      bubbles: true, composed: true, detail: { config: { ...this._config, ...event.detail.value } },
-    })));
   }
 }
 
