@@ -14,6 +14,6 @@
   "issue_tracker": "https://github.com/jaroschek/home-assistant-myuplink/issues",
   "requirements": [],
   "ssdp": [],
-  "version": "1.8.6-beta.1",
+  "version": "1.8.6-beta.2",
   "zeroconf": []
 }
