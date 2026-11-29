@@ -1,0 +1,62 @@
+--- a/packages/climatemaster_handoff.md
++++ b/packages/climatemaster_handoff.md
+@@ -374,28 +374,31 @@
+-## Development sequence and Phase 4C infrastructure checkpoint
+-
+-### Phase gates
+-
+-Phase 4C is the active gate. After isolated tests and fork preservation succeed, return to Phase 4B for one separately approved Core restart, then record the cold cycle and at least six normal warm cycles. Phase 5 uses the sanitized report for a discovery preview and asks the owner to resolve ambiguous physical relationships. Phase 6 reconciles only missing backend entities with stable identity and one membership source. Phase 7 binds the existing layouts to discovered capabilities. Phase 8 requires separate approval for live HVAC commands. Phase 9 verifies DHW write ownership and keeps it separate from HVAC sync. Phase 10 is gated on the owner's upstairs firmware installation, and reuses the downstairs design. Phase 11 is the first notification phase. Phase 12 prepares split upstream changes without opening a pull request until approved. No downstream production implementation was started here.
+-
+-### Runtime options evaluated
+-
+-1. Windows Python and the Python launcher: the configured PowerShell and cmd launchers both failed before any command ran, with sandbox helper_unknown_error / setup refresh had errors. Python presence or absence is unverified.
+-2. Python venv: creating or executing a venv requires a working Python process. Using another shell did not reach the launcher. The portable temporary-checkout validator packages/climatemaster_phase4_validate.py.staged was written and read back before this checkpoint. It compiles source, imports every changed module and runs the staged unittest suite, without modifying source or touching production. It has not been executed.
+-3. WSL: wsl.exe --list could not start because of the same host process gate. WSL availability is unverified.
+-4. Docker: docker version could not start for the same reason. A disposable development container on an accessible host remains an alternative. Do not run tests on or attach the production Home Assistant instance, even though Terminal & SSH is installed there.
+-5. GitHub Actions: intended independent runner if the local gate persists. Searching the connected GitHub repositories and App installations did not expose a myUplink or ClimateMaster fork. The guessed JeffBasso/home-assistant-myuplink returned 404. The actual newly created fork URL or GitHub App access is required. No unrelated repository was used.
+-
+-### Verified upstream baseline and proposed repository layout
+-
+-Upstream jaroschek/home-assistant-myuplink tag 1.8.5 points to 490085d5d2c31765662e0ddd6394936898e35036. The original LICENSE is MIT, copyright (c) 2026 Stefan Jaroschek. Preserve tag ancestry, LICENSE and attribution. Home Assistant Core 2026.11.3 pyproject.toml requires Python >=3.14.2. The isolated test environment should use at least that compatible Python version, pin homeassistant==2026.11.3, and run the standard-library unittest fixtures.
+-
+-Proposed branch structure pending actual fork access: leave an upstream baseline ref on exact 1.8.5, use a production-reference branch for the reviewed known-working generic timeout/rate-limit fixes, and a separate phase4 branch for the candidate. Keep the physical household's per-device eligibility as local configuration, never a published production ID allowlist. Generalize that binding before committing code outside Home Assistant, then inject synthetic eligibility and IDs into test fixtures. Preserve original production files and the seven .phase4-candidate.bak copies privately on Home Assistant. Do not commit their exact local api.py, production options, device IDs or secrets to the fork. Split commits for timeout corrections, firmware caching, subscription caching, optional failure isolation, scheduling, and diagnostics/tests so each can be reviewed and reverted independently.
+-
+-### CI and release plan (draft, not run)
+-
+-Use an Ubuntu GitHub Actions job with read-only contents permission, Python 3.14.2 or a recorded later compatible patch, pinned Home Assistant 2026.11.3, no production configuration, no credentials, and only mocked myUplink responses. Compile custom_components/myuplink and tests, import the candidate integration and changed platforms, then run python -m unittest discover -s tests -v. Set a bounded workflow timeout and run on branch pushes and pull requests, without opening an upstream pull request. Extend the fixtures to cover expired or revoked authorization after quota wait, mandatory telemetry progress, concurrent scheduling, 429 and cancellation, and reporter redaction. CI must pass before assigning a candidate release tag, recording its SHA, or preparing an installation bundle. The release must include exact file manifest, dependencies, backup and recovery steps and initial/steady-state acceptance checks.
+-
+-When the gate passes, install only the approved release after verifying exact pre-Phase 4 backups, and restart Core only after separate approval. If activation fails, restore all six .pre-phase4.bak files and remove only the added reporter module, then restart as authorized. Retain the prior 600-second interval, disabled notifications, existing entity IDs, and upstairs firmware exclusion. Phase 4C checked source and references read-only; no production change or restart, no GitHub write, no CI execution, and no release occurred.
+-
+-References: https://github.com/jaroschek/home-assistant-myuplink/commit/490085d5d2c31765662e0ddd6394936898e35036 and https://github.com/home-assistant/core/blob/2026.11.3/pyproject.toml.
+-
++## Phase 4C — architecture decision, candidate and validation — 2026-11-29
++
++### Current status and architecture
++
++The public development fork is https://github.com/JeffBasso/home-assistant-myuplink. Upstream `main` remains the original 1.8.5 baseline at `490085d5d2c31765662e0ddd6394936898e35036`. The current candidate is on `phase4-candidate`; its tested source and test commit is `dfdea2279895dc48c0019511cf145bf6f4c1f6d2`. Do not rewrite or force-push upstream `main`.
++
++Smart Home Zones now uses an explicit multi-select config-entry option alongside the existing global enable setting. The selector reads equipment choices from current cached coordinator records and does not make a cloud request. The selected device IDs exist only in local Home Assistant config-entry options; no production IDs are in the public source. Tests and fixtures use synthetic IDs. A missing option means “Not configured (migration required)”; a saved empty list means configured with zero selections. Both states and global disable produce zero Smart Home Zones requests. A selected device temporarily absent from coordinator data remains selectable. The migration is not performed: production remains on its known-working patched 1.8.5 integration and downstairs-only behavior. A separately approved migration must explicitly select and verify the five supported downstairs devices before candidate activation. Keep upstairs excluded until its firmware prerequisite is complete. Future capability discovery may recommend devices but must not silently add them.
++
++Candidate authorization changes invalidate cached subscription metadata on relevant HTTP 401/403 responses. Both parameter and Smart Home Zone writes require the same current authorization unless the existing explicit `writable_without_subscription` option applies. Dispatch preflight executes after quota waiting. GET retry handling remains rate-limit aware; potentially non-idempotent equipment writes are never automatically retried.
++
++### Development environment and regression tests
++
++The local Codex process launchers continue to fail before execution, so GitHub Actions is the reproducible isolated runner. `.github/workflows/phase4-validation.yaml` uses Python 3.14.2 and Home Assistant Core 2026.11.3, compiles and imports the candidate, then runs `python -m unittest discover -s tests -v`. No credentials, live config, private device IDs, or diagnostic snapshots are used.
++
++Validation of exact candidate SHA `dfdea2279895dc48c0019511cf145bf6f4c1f6d2` passed: run [46224720441](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46224720441), 34 offline mocked tests. Coverage includes option migration and selectors, global zone toggle, temporarily missing selections, cache expiration and firmware invalidation, subscription expiration/revocation, parameter/zone write authorization and no retry, HTTP 401/403/429 handling, optional endpoint failure isolation, partial telemetry, interactive priority/quota reservations, concurrent scheduling, cancellation, entity freshness, and unload/lock cleanup. Hassfest passed on the same SHA in run [46224720488](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46224720488).
++
++HACS validation run [46224720449](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46224720449) failed only the repository metadata checks: no valid repository topics and GitHub Issues disabled. Do not change administrative settings without owner authorization. These failures are not application regressions. No versioned release is tagged.
++
++### Installation, activation gate and rollback
++
++This is a review candidate, not an installable production release. Do not use HACS until the repository metadata issue is resolved by an authorized owner. Inspect the exact commit and diff before any future activation. Production activation, config-entry migration and Core restart require separate owner approval; none occurred here. Before a future approved install, back up the exact current patched component and config-entry options, preserve entity IDs and the 600-second interval, select only the five verified downstairs devices, validate configuration, install only the reviewed commit, then restart only with approval. Keep the backup until live verification is complete.
++
++Rollback restores the exact pre-activation patched integration files and the recorded local options, validates configuration, and restarts Core only with separate approval. Do not restore a full Home Assistant backup to undo only this integration. Existing production files, options, equipment settings and entities were not modified by this candidate work.
++
++### Reference reconciliation and remaining work
++
++The current repository reference is `docs/PHASE4C.md`. Its current status supersedes the earlier dated checkpoint statements in that document. The Home Assistant handoff remains pending because connected HA tools can read Markdown in `packages/` but cannot write it, and the permitted workspace does not include the HA config directory. The exact sanitized replacement patch for this Phase 4C section is supplied at `docs/patches/climatemaster_handoff_phase4c.patch`; apply it with an authorized editor or SSH/file-access mechanism. No filesystem restriction was bypassed.
++
++Phase 4B production activation and six natural warm-refresh observations remain outstanding, along with live telemetry/zone reporter verification. Do not force refresh, restart Home Assistant, or issue equipment commands under this checkpoint. Continue to Phase 5 only after the production activation gate and evidence collection have their required approval.
++
++References: [fork candidate](https://github.com/JeffBasso/home-assistant-myuplink/tree/phase4-candidate), [upstream 1.8.5 baseline](https://github.com/jaroschek/home-assistant-myuplink/tree/1.8.5), Home Assistant Core 2026.11.3.
