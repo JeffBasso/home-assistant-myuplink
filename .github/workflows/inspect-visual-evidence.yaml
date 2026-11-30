@@ -12,9 +12,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: climatemaster-authenticated-staging
+          name: climatemaster-synthetic-screenshots
           path: screenshots
-          run-id: 46324353730
+          run-id: 46327751497
           github-token: ${{ github.token }}
       - name: Create inspection image
         run: |
@@ -25,7 +25,7 @@ jobs:
           from pathlib import Path
           files = sorted(Path('screenshots').glob('*.png'))
           print('SCREENSHOTS:', [p.name for p in files])
-          chosen = [p for p in files if any(n in p.name for n in ('hvac-desktop','hvac-phone','diagnostics-desktop','diagnostics-phone','dhw-desktop','dhw-phone'))]
+          chosen = files
           sheet = Image.new('RGB', (1200, len(chosen) * 450), 'white')
           draw = ImageDraw.Draw(sheet)
           for i, path in enumerate(chosen):
