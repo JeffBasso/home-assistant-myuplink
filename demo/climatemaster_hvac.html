@@ -14,7 +14,7 @@ ha-icon{display:inline-flex;align-items:center;justify-content:center;width:20px
 <script type="module" src="../custom_components/myuplink/frontend/climatemaster_hvac_card.js"></script>
 </head><body><main><p class="demo-label">Synthetic demonstration · no live equipment data</p>
 <climatemaster-hvac-card id="card"></climatemaster-hvac-card></main>
-<script>
+<script type="module">
 const card=document.querySelector("#card");
 const stamp=new Date().toISOString();
 const zones=Array.from({length:5},(_,i)=>({key:`synthetic-igtate:${i+1}`,zone_id:String(i+1),
@@ -28,12 +28,16 @@ attributes:{equipment_name:"Downstairs HVAC",zones,measurements:{
 "960433":{value:730,unit:"rpm",native:true,fresh:true}}}}};
 zones.forEach((zone,i)=>{states[zone.climate_entity_id]={state:"heat",last_reported:stamp,attributes:{
 friendly_name:zone.name,current_temperature:zone.temperature,current_humidity:zone.humidity,
-temperature:zone.setpoint,temperature_unit:"°F",hvac_action:i===0?"heating":"idle",\n supported_features:1,target_temp_step:1,min_temp:50,max_temp:90,hvac_modes:["off","heat","cool"]}}});
+temperature:zone.setpoint,temperature_unit:"°F",hvac_action:i===0?"heating":"idle",
+ supported_features:1,target_temp_step:1,min_temp:50,max_temp:90,hvac_modes:["off","heat","cool"]}}});
 card.setConfig({equipment_entity:"sensor.synthetic_downstairs_equipment_model"});
 const mockServices=async(domain,service,data)=>{
   if(domain!=="climate"||!states[data.entity_id]) return;
   if(service==="set_temperature") states[data.entity_id].attributes.temperature=data.temperature;
-  if(service==="set_hvac_mode") states[data.entity_id].state=data.hvac_mode;
+  if(service==="set_hvac_mode") {
+    states[data.entity_id].state=data.hvac_mode;
+    states["sensor.synthetic_downstairs_equipment_model"].attributes.measurements["960130"].value=data.hvac_mode==="cool"?"Cool":"Heat";
+  }
   states[data.entity_id].last_updated=states[data.entity_id].last_reported=new Date().toISOString();
   card.hass={states,callService:mockServices};
 };

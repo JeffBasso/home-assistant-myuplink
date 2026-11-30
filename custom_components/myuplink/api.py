@@ -1275,7 +1275,7 @@ class MyUplink:
         )
         self._invalidate_authorization(resp, self._system_id_for_device(device_id))
         resp.raise_for_status()
-        return resp.status == 200
+        return 200 <= resp.status < 300
 
     def parse_int_keys(self, dct):
         """Parse object keys into integers."""

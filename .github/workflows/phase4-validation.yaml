@@ -2,7 +2,7 @@ name: Phase 4 development validation
 
 on:
   push:
-    branches: [phase4-candidate, 'release/**', 'climatemaster-application']
+    branches: [phase4-candidate, 'release/**', 'climatemaster-application', 'engineering/climatemaster-*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -13,6 +13,7 @@ permissions:
 jobs:
   core-compatibility:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -44,3 +45,20 @@ jobs:
         run: node --check custom_components/myuplink/frontend/climatemaster_hvac_card.js
       - name: Run ClimateMaster card tests
         run: node --test tests/frontend/*.test.mjs
+      - name: Install isolated Home Assistant test harness
+        run: python -m pip install "pytest-homeassistant==2026.11.3" "home-assistant-frontend==20261028.8" "SQLAlchemy==2.0.54" "fnv-hash-fast==2.0.3" "psutil-home-assistant==0.0.1" "hassil==3.12.1" "home-assistant-intents==2026.10.27" "gazetteer-matcher==1.1.0" "pymicro-vad==1.0.1" "pyspeex-noise==1.0.2" "mutagen==1.48.1" "ha-ffmpeg==3.2.2" "PyTurboJPEG==1.8.3" "av==19.0.0" "numpy==2.3.2"
+      - name: Set up Chromium for authenticated staging
+        run: |
+          npm install --prefix "$RUNNER_TEMP/climatemaster-browser" --no-save playwright@1.55.0
+          "$RUNNER_TEMP/climatemaster-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise integration and options flow in isolated Home Assistant Core
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/climatemaster-browser/node_modules/playwright/index.mjs
+        run: python -m pytest -p no:respx -o asyncio_mode=auto -o asyncio_default_fixture_loop_scope=function -q tests/isolated
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: climatemaster-authenticated-staging
+          path: artifacts/authenticated-staging/*.png
+          if-no-files-found: warn
+          retention-days: 30

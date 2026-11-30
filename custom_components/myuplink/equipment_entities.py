@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from math import isfinite
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE
+from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
@@ -32,6 +35,38 @@ POINT_NAMES: dict[int, str] = {
     800458: "DHW lower water temperature",
     160142: "DHW heating activity",
 }
+
+
+_LOOP_TEMPERATURE_POINTS = (960445, 960446)
+
+
+def loop_temperature_difference(model: EquipmentModel | None) -> dict[str, Any] | None:
+    """Calculate the loop differential only from usable native temperature points."""
+    if model is None:
+        return None
+    entering, leaving = (model.parameter_sources.get(point) for point in _LOOP_TEMPERATURE_POINTS)
+    if entering is None or leaving is None:
+        return None
+    in_device, in_point = entering
+    out_device, out_point = leaving
+    values = (in_point.value, out_point.value)
+    if (
+        not in_device.parameters_fresh or not out_device.parameters_fresh
+        or in_point.unit != out_point.unit
+        or in_point.unit not in (UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT)
+        or not all(isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) for value in values)
+    ):
+        return None
+    return {
+        "value": round(values[0] - values[1], 3),
+        "unit": in_point.unit,
+        "measurement_kind": "calculated",
+        "formula": "entering_water_temperature - leaving_water_temperature",
+        "source_parameter_ids": list(_LOOP_TEMPERATURE_POINTS),
+        "source_device_ids": [in_device.id, out_device.id],
+        "source_timestamps": [in_point.timestamp, out_point.timestamp],
+        "freshness": "fresh",
+    }
 
 
 async def async_setup_equipment_entities(
@@ -126,6 +161,73 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
     _attr_name = "Equipment Model"
     _attr_entity_registry_enabled_default = True
 
+    def __init__(self, coordinator, entry, equipment_id: str) -> None:
+        super().__init__(coordinator, entry, equipment_id)
+        self._known_zone_modes: dict[str, tuple[str, ...]] = {}
+        self._known_points: set[tuple[str, int]] = set()
+        self._inventory_store: Store | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Load durable support evidence before exposing the model."""
+        self._inventory_store = Store(
+            self.hass, 1, f"{DOMAIN}.equipment.{self._entry.entry_id}.{self._equipment_id}"
+        )
+        if saved := await self._inventory_store.async_load():
+            self._known_zone_modes = {
+                key: tuple(modes) for key, modes in saved.get("zone_modes", {}).items()
+            }
+            self._known_points = {
+                (device_id, point_id) for device_id, point_id in saved.get("points", [])
+            }
+        self._refresh_capability_inventory()
+        await super().async_added_to_hass()
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Save the latest evidence before an options reload."""
+        if self._inventory_store is not None:
+            await self._inventory_store.async_save(self._inventory_data())
+        await super().async_will_remove_from_hass()
+
+    def _inventory_data(self) -> dict:
+        return {
+            "zone_modes": {key: list(modes) for key, modes in self._known_zone_modes.items()},
+            "points": sorted(self._known_points),
+        }
+
+    def _refresh_capability_inventory(self) -> None:
+        model = self._model
+        if model is None:
+            return
+        before = self._inventory_data()
+        members = set(model.device_ids)
+        self._known_zone_modes = {
+            key: modes for key, modes in self._known_zone_modes.items()
+            if key.rsplit(":", 1)[0] in members
+        }
+        self._known_points = {
+            (device_id, point) for device_id, point in self._known_points if device_id in members
+        }
+        for zone in model.zones:
+            if zone.available and zone.supported_modes:
+                self._known_zone_modes[zone.key] = zone.supported_modes
+        self._known_points.update(
+            (device.id, point) for point, (device, _) in model.parameter_sources.items()
+            if point in POINT_NAMES
+        )
+        if self._inventory_store is not None and before != self._inventory_data():
+            self._inventory_store.async_delay_save(self._inventory_data, 5)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._refresh_model()
+        self._refresh_capability_inventory()
+        self.async_write_ha_state()
+
+    @property
+    def available(self) -> bool:
+        """Expose zone freshness even when equipment measurements are unavailable."""
+        return self.coordinator.last_update_success and self._model is not None
+
     @property
     def unique_id(self) -> str:
         return f"{DOMAIN}_equipment_{self._equipment_id}_model"
@@ -140,13 +242,17 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
         if model is None:
             return {"equipment_id": self._equipment_id, "freshness": "unavailable"}
 
+        registry = er.async_get(self.hass)
+        known_points = {point for _, point in self._known_points}
         zones = [
             {
                 "key": zone.key,
                 "zone_id": zone.zone_id,
                 "device_id": zone.device_id,
                 "name": zone.name,
-                "climate_entity_id": zone.climate_entity_id,
+                "climate_entity_id": zone.climate_entity_id or registry.async_get_entity_id(
+                    "climate", DOMAIN, f"{DOMAIN}_{zone.device_id}_{zone.zone_id}_thermostat"
+                ),
                 "available": zone.available,
                 "mode": zone.mode,
                 "temperature": zone.temperature,
@@ -158,6 +264,12 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
                 "activity": None,
                 "activity_source": None,
                 "capabilities": sorted(zone.capabilities),
+                "mode_capabilities": {
+                    "readable": list(self._known_zone_modes.get(zone.key, ())),
+                    "writable": list(zone.writable_modes) if zone.available else [],
+                    "available": zone.available,
+                    "unverified": bool(zone.climate_entity_id or not zone.supported_modes),
+                },
             }
             for zone in model.zones
         ]
@@ -182,19 +294,31 @@ class EquipmentModelSensor(_EquipmentCoordinatorEntity, SensorEntity):
             "equipment_id": model.equipment_id,
             "equipment_name": model.name,
             "equipment_type": model.equipment_type,
+            "association_evidence": {
+                "equipment": "user_confirmed_device_selection",
+                "zones": "native_device_smart_home_zones",
+            },
             "device_ids": list(model.device_ids),
             "available_device_ids": list(model.available_device_ids),
             "unavailable_device_ids": list(model.unavailable_device_ids),
             "missing_device_ids": list(model.missing_device_ids),
             "zones": zones,
             "zone_entities": [
-                zone.climate_entity_id
-                for zone in model.zones
-                if zone.climate_entity_id
+                zone["climate_entity_id"]
+                for zone in zones
+                if zone["climate_entity_id"]
             ],
             "capabilities": sorted(model.capabilities),
+            "capability_inventory": {
+                "readable_parameter_ids": sorted(known_points),
+                "available_parameter_ids": sorted(known_points.intersection(model.parameter_sources)),
+                "unverified_parameter_ids": sorted(POINT_NAMES.keys() - known_points),
+                "writable_parameter_ids": [],
+                "known_zone_modes": self._known_zone_modes.copy(),
+            },
             "firmware_versions": model.firmware_versions,
             "measurements": measurements,
+            "loop_temperature_difference": loop_temperature_difference(model),
             "freshness": {
                 "telemetry": "fresh" if model.available_device_ids else "unavailable",
                 "firmware": "fresh" if model.firmware_versions else "not_current",
@@ -287,37 +411,19 @@ class EquipmentLoopDeltaSensor(_EquipmentCoordinatorEntity, SensorEntity):
         self._attr_unique_id = f"{DOMAIN}_equipment_{equipment_id}_loop_delta"
 
     @property
-    def _values(self) -> tuple[float, float, str] | None:
-        if self._model is None:
-            return None
-        entering = self._model.parameter_sources.get(960445)
-        leaving = self._model.parameter_sources.get(960446)
-        if entering is None or leaving is None:
-            return None
-        in_device, in_param = entering
-        out_device, out_param = leaving
-        if not in_device.parameters_fresh or not out_device.parameters_fresh:
-            return None
-        if in_param.value is None or out_param.value is None or in_param.unit != out_param.unit:
-            return None
-        return float(in_param.value), float(out_param.value), str(in_param.unit or "")
-
-    @property
     def native_value(self) -> float | None:
-        values = self._values
-        return round(values[0] - values[1], 3) if values else None
+        sample = loop_temperature_difference(self._model)
+        return sample["value"] if sample else None
 
     @property
     def native_unit_of_measurement(self) -> str | None:
-        values = self._values
-        return values[2] if values else None
+        sample = loop_temperature_difference(self._model)
+        return sample["unit"] if sample else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        values = self._values
-        return {
+        return loop_temperature_difference(self._model) or {
             "measurement_kind": "calculated",
-            "formula": "entering_water_temperature - leaving_water_temperature",
-            "source_parameter_ids": [960445, 960446],
-            "freshness": "fresh" if values else "unavailable",
+            "source_parameter_ids": list(_LOOP_TEMPERATURE_POINTS),
+            "freshness": "unavailable",
         }

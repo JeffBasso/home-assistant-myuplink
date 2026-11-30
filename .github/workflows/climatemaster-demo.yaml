@@ -1,7 +1,7 @@
 name: ClimateMaster visual demo
 on:
   push:
-    branches: ['climatemaster-application']
+    branches: ['climatemaster-application', 'engineering/climatemaster-*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,9 @@ jobs:
         with:
           node-version: "22"
       - name: Install Chromium
-        run: npx --yes playwright@1.55.0 install --with-deps chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/climatemaster-browser" --no-save playwright@1.55.0
+          "$RUNNER_TEMP/climatemaster-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Serve synthetic demo
         run: |
           python3 -m http.server 8765 --directory . > /tmp/climatemaster-demo-server.log 2>&1 &
@@ -25,16 +27,10 @@ jobs:
           done
           cat /tmp/climatemaster-demo-server.log
           exit 1
-      - name: Prepare screenshot directory
-        run: mkdir -p artifacts
-      - name: Capture five-zone desktop screen
-        run: npx --yes playwright@1.55.0 screenshot --browser chromium --viewport-size "1440,1100" --full-page http://127.0.0.1:8765/demo/climatemaster_hvac.html artifacts/climatemaster-desktop.png
-      - name: Capture five-zone mobile screen
-        run: npx --yes playwright@1.55.0 screenshot --browser chromium --viewport-size "390,844" --full-page http://127.0.0.1:8765/demo/climatemaster_hvac.html artifacts/climatemaster-mobile.png
-      - name: Capture diagnostics and domestic hot water desktop screen
-        run: npx --yes playwright@1.55.0 screenshot --browser chromium --viewport-size "1440,1100" --full-page http://127.0.0.1:8765/demo/climatemaster_diagnostics_dhw.html artifacts/climatemaster-diagnostics-dhw-desktop.png
-      - name: Capture diagnostics and domestic hot water mobile screen
-        run: npx --yes playwright@1.55.0 screenshot --browser chromium --viewport-size "390,844" --full-page http://127.0.0.1:8765/demo/climatemaster_diagnostics_dhw.html artifacts/climatemaster-diagnostics-dhw-mobile.png
+      - name: Check browser behavior and capture desktop and mobile
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/climatemaster-browser/node_modules/playwright/index.mjs
+        run: node tests/frontend/check_climatemaster_browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: climatemaster-synthetic-screenshots

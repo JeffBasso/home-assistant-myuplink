@@ -1,6 +1,7 @@
 {
   "domain": "myuplink",
   "name": "myUplink",
+  "after_dependencies": ["frontend"],
   "codeowners": [
     "@jaroschek"
   ],
@@ -12,6 +13,6 @@
   "issue_tracker": "https://github.com/jaroschek/home-assistant-myuplink/issues",
   "requirements": [],
   "ssdp": [],
-  "version": "1.8.6-beta.3",
+  "version": "1.8.6-beta.5",
   "zeroconf": []
 }

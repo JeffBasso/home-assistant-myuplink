@@ -21,7 +21,7 @@ function loadCard() {
     document: { createElement: (tag) => ({ tagName: tag }) },
   });
   vm.runInContext(source, context, { filename: "climatemaster_hvac_card.js" });
-  return { Card: definitions.get("climatemaster-hvac-card"), customCards };
+  return { Card: definitions.get("climatemaster-hvac-card"), Diagnostics: definitions.get("climatemaster-diagnostics-card"), customCards };
 }
 const five = ["climate.synthetic_zone_1", "climate.synthetic_zone_2", "climate.synthetic_zone_3",
   "climate.synthetic_zone_4", "climate.synthetic_zone_5"];
@@ -117,7 +117,7 @@ test("marks stale climate data and suppresses readings and animation", () => {
   card.hass = { states: { [five[0]]: climate(five[0], 71, 44, 72, "heating", "2020-01-01T00:00:00.000Z") } };
   const html = card.shadowRoot.innerHTML;
   assert.match(html, /Stale or unavailable/);
-  assert.match(html, /class="zone muted"/);
+  assert.match(html, /class="zone unavailable muted"/);
   assert.doesNotMatch(html, /class="zone heat"/);
   assert.match(html, /<b>—<\/b>/);
 });
@@ -143,13 +143,70 @@ test("does not show active heating for an Off climate zone", () => {
 });
 
 
+test("restores the approved responsive layout and common dark application theme", () => {
+  const { Card } = loadCard();
+  const styles = Card.styles;
+  for (const required of [
+    "grid-template-columns:minmax(115px,1.35fr)", ".current-stack,.controls-stack{display:contents}",
+    "@container (max-width:950px)", "grid-template-columns:repeat(2,minmax(0,1fr))",
+    ".adjust{width:44px;height:44px", "cm-pulse 2s", "cm-fan-spin 2s",
+  ]) assert.ok(styles.includes(required), required);
+  assert.doesNotMatch(styles, /overflow-x:\\s*auto/);
+});
+
+test("renders explicit operating-state rings for heat, cool, idle, off, and unavailable", () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const ids = five.slice(0, 5);
+  card.setConfig({ zones: ids });
+  const states = ids.map((id, index) => {
+    const state = climate(id, 68 + index, 40 + index, 70 + index,
+      ["heating", "cooling", "idle", "off", "idle"][index]);
+    if (index === 3) state.state = "off";
+    if (index === 4) state.state = "unavailable";
+    return [id, state];
+  });
+  card.hass = { states: Object.fromEntries(states) };
+  const html = card.shadowRoot.innerHTML;
+  for (const state of ["heat", "cool", "idle", "off", "unavailable"]) {
+    assert.match(html, new RegExp(`class="zone ${state}`));
+  }
+});
+
+test("humidity target steppers follow advertised support and disable while Off", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const id = five[0];
+  const calls = [];
+  const state = climate(id, 70, 42, 71);
+  Object.assign(state.attributes, {
+    supported_features: 13, humidity: 45, min_humidity: 30, max_humidity: 65,
+    target_humidity_step: 5,
+  });
+  card.setConfig({ zones: [id] });
+  const hass = { states: { [id]: state }, callService: async (...args) => calls.push(args) };
+  card.hass = hass;
+  assert.match(card.shadowRoot.innerHTML, /data-action="humidity-up"/);
+  assert.equal(await card._adjustHumidity(id, 1), true);
+  assert.deepEqual(calls[0].slice(0, 2), ["climate", "set_humidity"]);
+  assert.equal(calls[0][2].humidity, 50);
+  state.state = "off";
+  state.attributes.humidity = 50;
+  state.last_updated = new Date().toISOString();
+  card._pending.clear();
+  card.hass = hass;
+  assert.match(card.shadowRoot.innerHTML, /class="zone-action adjust"[^>]*data-action="humidity-up"[^>]*disabled/);
+  assert.equal(await card._adjustHumidity(id, 1), false);
+  assert.equal(calls.length, 1);
+});
+
 test("registers shared diagnostics and domestic hot water card picker components", () => {
   const { customCards } = loadCard();
   assert.ok(customCards.some((item) => item.type === "climatemaster-diagnostics-card"));
   assert.ok(customCards.some((item) => item.type === "climatemaster-dhw-card"));
 });
 
-test("diagnostics card labels native measurements and withholds stale values", () => {
+test("diagnostics card shows native provenance and only enables configured history links", () => {
   const { Card: HvacCard } = loadCard();
   const definitions = new Map();
   const customCards = [];
@@ -169,14 +226,30 @@ test("diagnostics card labels native measurements and withholds stale values", (
   card.hass = { states: { "sensor.synthetic_model": {
     state: "online", last_reported: fresh,
     attributes: { measurements: {
-      "960422": { value: 42, unit: "%", native: true, fresh: true },
+      "960422": { value: 42, unit: "%", native: true, fresh: true,
+        source_device_id: "synthetic-device", measured_at: "2026-11-29T12:00:00Z" },
       "960445": { value: 18.5, unit: "°F", native: true, fresh: false },
     }},
   }}};
   assert.match(card.shadowRoot.innerHTML, /Native unit capacity/);
   assert.match(card.shadowRoot.innerHTML, /42 %/);
+  assert.match(card.shadowRoot.innerHTML, /Device synthetic-device · Measured 2026-11-29T12:00:00Z/);
+  assert.match(card.shadowRoot.innerHTML, /class="metric " data-id="960422"[^>]*disabled/);
   assert.match(card.shadowRoot.innerHTML, /Entering water temperature/);
   assert.match(card.shadowRoot.innerHTML, /Stale \/ unavailable/);
+});
+
+test("diagnostics history tiles are enabled only for configured native sensors", () => {
+  const { Diagnostics } = loadCard();
+  const card = new Diagnostics();
+  card.setConfig({ equipment_entity: "sensor.equipment", history_entities: ["sensor.capacity"] });
+  const state = modelState([], { "960422": { value: 42, unit: "%", native: true, fresh: true } });
+  card.hass = { states: {
+    "sensor.equipment": state,
+    "sensor.capacity": { attributes: { parameter_id: 960422 } },
+  }};
+  assert.equal(card._historyEntityForParameter("960422"), "sensor.capacity");
+  assert.match(card.shadowRoot.innerHTML, /class="metric " data-id="960422"[^>]*aria-label="Native unit capacity: 42"(?![^>]*disabled)/);
 });
 
 test("domestic hot water card renders native states responsively and remains read-only", () => {
@@ -201,6 +274,28 @@ test("domestic hot water card renders native states responsively and remains rea
   assert.match(card.shadowRoot.innerHTML, /118°F/);
   assert.match(card.shadowRoot.innerHTML, /125°F/);
   assert.match(card.shadowRoot.innerHTML, /Read only/);
+});
+
+test("DHW card treats future-dated telemetry as stale", () => {
+  const definitions = new Map();
+  class Element { attachShadow() { this.shadowRoot = { innerHTML: "", querySelectorAll: () => [] }; return this.shadowRoot; } }
+  const context = vm.createContext({
+    HTMLElement: Element,
+    customElements: { get: (name) => definitions.get(name), define: (name, klass) => definitions.set(name, klass) },
+    window: { customCards: [] }, Date, Number, String, Math,
+    document: { createElement: (tag) => ({ tagName: tag }) },
+  });
+  vm.runInContext(source, context);
+  const Card = definitions.get("climatemaster-dhw-card");
+  const card = new Card();
+  card.setConfig({ entities: ["water_heater.future"] });
+  const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  card.hass = { states: { "water_heater.future": {
+    state: "heat", last_reported: future,
+    attributes: { current_temperature: 50, target_temperature: 55, current_operation: "heating" },
+  }}};
+  assert.match(card.shadowRoot.innerHTML, /Stale \/ unavailable/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /50°/);
 });
 
 
@@ -310,4 +405,80 @@ test("failed native climate calls can be retried without optimistic state change
   assert.equal(attempts, 2);
   assert.match(card.shadowRoot.innerHTML, /Awaiting thermostat update/);
   assert.match(card.shadowRoot.innerHTML, /71°F/);
+});
+
+test("standalone thermostat offers native mode selection without equipment telemetry", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const calls = [];
+  card.setConfig({ zones: [five[0]] });
+  card.hass = { states: { [five[0]]: climate(five[0], 70, 42, 71) },
+    callService: async (...args) => calls.push(args) };
+  assert.match(card.shadowRoot.innerHTML, /class="mode-select"/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /aria-label="Equipment status"/);
+  assert.equal(await card._setZoneMode(five[0], "auto"), false);
+  assert.equal(await card._setZoneMode(five[0], "cool"), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][2].hvac_mode, "cool");
+  card._pending.get(five[0]).issuedAt -= 13 * 60 * 1000;
+  card.hass = card._hass;
+  assert.match(card.shadowRoot.innerHTML, /Confirmation timed out/);
+});
+
+test("diagnostics renders calculated loop difference separately from native points", () => {
+  const { Diagnostics } = loadCard();
+  const card = new Diagnostics();
+  card.setConfig({ equipment_entity: "sensor.equipment" });
+  const state = modelState([], { "960445": { value: 19, unit: "°C", native: true, fresh: true } });
+  state.attributes.loop_temperature_difference = {
+    value: 4, unit: "°C", measurement_kind: "calculated", freshness: "fresh",
+  };
+  card.hass = { states: { "sensor.equipment": state } };
+  assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div class="calculated"><i aria-hidden="true"><\/i><b>4 °C/);
+  state.state = "unavailable";
+  card.hass = { states: { "sensor.equipment": state } };
+  assert.match(card.shadowRoot.innerHTML, /Calculated loop differential<\/h2><div class="calculated"><i aria-hidden="true"><\/i><b>Unavailable/);
+});
+
+test("fan and humidity use only advertised native capabilities and ranges", async () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const id = five[0];
+  const calls = [];
+  const state = climate(id, 70, 42, 71);
+  card.setConfig({ zones: [id] });
+  const hass = { states: { [id]: state }, callService: async (...args) => calls.push(args) };
+  card.hass = hass;
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /data-kind="fan_mode"/);
+  state.attributes = { ...state.attributes, supported_features: 13, fan_mode: "auto",
+    fan_modes: ["auto", "high"], humidity: 45, min_humidity: 30, max_humidity: 65,
+    target_humidity_step: 5 };
+  card.hass = hass;
+  assert.match(card.shadowRoot.innerHTML, /data-kind="fan_mode"/);
+  assert.match(card.shadowRoot.innerHTML, /data-action="humidity-up"/);
+  assert.equal(await card._setZoneEnvironment(id, "fan_mode", "unknown"), false);
+  assert.equal(await card._setZoneEnvironment(id, "humidity", 46), false);
+  assert.equal(await card._setZoneEnvironment(id, "humidity", 70), false);
+  assert.equal(await card._setZoneEnvironment(id, "fan_mode", "high"), true);
+  state.attributes.fan_mode = "high";
+  state.last_updated = new Date().toISOString();
+  card.hass = hass;
+  assert.equal(await card._setZoneEnvironment(id, "humidity", 50), true);
+  assert.deepEqual(calls.map(([domain, service]) => [domain, service]), [
+    ["climate", "set_fan_mode"], ["climate", "set_humidity"],
+  ]);
+});
+
+test("renders backend mode acknowledgment without a new user action", () => {
+  const { Card } = loadCard();
+  const card = new Card();
+  const id = five[0];
+  card.setConfig({ zones: [id] });
+  const state = climate(id, 70, 42, 71);
+  state.attributes.equipment_mode_request = { status: "confirmed" };
+  card.hass = { states: { [id]: state } };
+  assert.match(card.shadowRoot.innerHTML, /Equipment mode confirmed/);
+  state.attributes.equipment_mode_request = { status: "expired" };
+  card.hass = { states: { [id]: state } };
+  assert.match(card.shadowRoot.innerHTML, /Equipment mode confirmation expired/);
 });

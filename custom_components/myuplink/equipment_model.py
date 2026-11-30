@@ -56,6 +56,8 @@ class ZoneMember:
     heating_setpoint: float | None
     cooling_setpoint: float | None
     temperature_unit: str
+    supported_modes: tuple[str, ...]
+    writable_modes: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -178,7 +180,6 @@ def build_equipment_models(
                         ),
                         available=(
                             device.connection_state == "Connected"
-                            and device.parameters_fresh
                             and device.zones_fresh
                         ),
                         capabilities=frozenset(zone_caps),
@@ -193,6 +194,10 @@ def build_equipment_models(
                         heating_setpoint=zone.setpoint_heating,
                         cooling_setpoint=zone.setpoint_cooling,
                         temperature_unit="°C" if zone.is_celsius else "°F",
+                        supported_modes=tuple(sorted({mode for mode in modes if mode})),
+                        writable_modes=tuple(sorted({mode for mode in modes if mode}))
+                        if not getattr(zone, "is_command_only", False)
+                        and not configured_bindings.get(key) else (),
                     )
                 )
 

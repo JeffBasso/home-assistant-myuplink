@@ -4,20 +4,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.frontend import DOMAIN as FRONTEND_DOMAIN, add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 
 _CARD_REGISTERED = f"{DOMAIN}_climatemaster_card_registered"
-_CARD_URL = f"/{DOMAIN}/climatemaster-hvac-card-1.8.6-beta.3.js"
+_CARD_URL = f"/{DOMAIN}/climatemaster-hvac-card-1.8.6-beta.5.js"
 _CARD_PATH = Path(__file__).parent / "frontend" / "climatemaster_hvac_card.js"
 
 
 async def async_register_frontend(hass: HomeAssistant) -> None:
     """Serve and load the ClimateMaster card once per Home Assistant process."""
-    if hass.data.get(_CARD_REGISTERED):
+    if FRONTEND_DOMAIN not in hass.config.components or hass.data.get(_CARD_REGISTERED):
         return
 
     await hass.http.async_register_static_paths(

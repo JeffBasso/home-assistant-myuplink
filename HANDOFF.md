@@ -1,74 +1,94 @@
 # Engineering handoff
 
-Updated 2026-11-29. This is the current resumable checkpoint for Glen Ellyn ClimateMaster development.
+Updated 2026-11-29. Current source baseline is **myUplink 1.8.6-beta.5**; the responsive visual restoration is implemented and awaiting owner screenshot acceptance.
 
-## Repository and checkpoint
+## Repository checkpoint
 
-- Repository: JeffBasso/home-assistant-myuplink.
-- Active application branch: climatemaster-application.
-- Close sequence: workflow documents were applied as 23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12 (source f894c422461fc0138e90935ebb1d30dd3be40cec); close record d3edbf8db81ce57456c6e154f1033d19fb51292e; review correction cca69115c20e97ee2f7fd8f14e0799b94d3250fd. This handoff reconciliation is based on branch head cca69115c20e97ee2f7fd8f14e0799b94d3250fd.
-- Current manifest candidate: 1.8.6-beta.3. This is a development candidate; no GitHub Release or tag was created.
-- The working implementation remains at source checkpoint d61e4a302beba19d088e2b348ae8ed0654973106. The close commits after the tested application checkpoint are documentation-only.
-- Upstream main and release/1.8.6-beta.1 history remain preserved. No force push or history rewrite occurred.
-- The local shell helper failed to start (setup refresh error). Therefore local git status, worktree list, uncommitted files and unpushed commits could not be inspected. The remote branch ref and commit tree were inspected; the remote contains committed state only. Do not claim the local checkout is clean. A new session must run DAILY_START.md's local checks before making further edits.
+- Repository: [`JeffBasso/home-assistant-myuplink`](https://github.com/JeffBasso/home-assistant-myuplink).
+- Isolated remote branch: [`engineering/climatemaster-remote-development`](https://github.com/JeffBasso/home-assistant-myuplink/tree/engineering/climatemaster-remote-development).
+- User-supplied session checkpoint `f910b90c7f3dcba7be16ee7a585c5d1a41e30a43` is verified in the current branch ancestry. The beta.5 code candidate is [`0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f`](https://github.com/JeffBasso/home-assistant-myuplink/commit/0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f).
+- Draft [PR #1](https://github.com/JeffBasso/home-assistant-myuplink/pull/1) remains open and unmerged against `climatemaster-application` at `79365a913412b4f8cd34b81a83d3bdf74fbfb361`. The target branch was not moved.
+- Local staged/unstaged/unpushed state is unknown because this session used GitHub only. Reconcile it before integration; it does not block this remote development phase.
+- No production Home Assistant or physical equipment was accessed. CI used synthetic devices and mocked writes. No release was published.
 
-## Scope and operating boundaries
+## Current implementation
 
-Glen Ellyn ClimateMaster only: two geothermal HVAC units, up to five iGate zones each when association is verified, supported DHW, and equipment diagnostics. Basement hydronic controls and priority, Campton Hills, predictive energy management, solar/energy allocation, and general framework work remain excluded. Upstairs Smart Home Zones stays excluded until the firmware gate. Keep the existing myUplink coordinator, 600-second polling, firmware retrieval enabled, notifications disabled, and API patches.
+- Stable native device/zone identities, explicit equipment membership and correctable Options Flow selection remain the association boundary. The API evidence does not support inferred physical groups across devices.
+- Durable capability inventory, current availability, write authorization and independent zone/parameter freshness remain separate.
+- HA-originated Heat/Cool changes are serialized per equipment, acknowledge from later telemetry, preserve other Off zones and independent setpoints, and report failure/conflict/expiry without feedback writes. Physical iGate/app changes remain observational until source and intent can be attributed reliably.
+- HVAC card supports standalone or grouped native thermostat controls gated by HA feature metadata. myUplink fan/humidity writes remain disabled without verified API evidence.
+- Existing native water-heater controls are sparse-data and capability gated. The ClimateMaster DHW card remains read-only pending shared target ownership and heat-source evidence.
+- Diagnostics show known native data and now display source device and measurement timestamp. Unmapped compressor/energy/fault telemetry remains unavailable; loop differential is explicitly calculated with provenance.
+- Dashboard picker/editor, dedicated dashboard and existing-view placement are covered by isolated Core/authenticated synthetic frontend checks. Unrelated dashboard data is preserved.
+- beta.5 corrects DHW future-timestamp freshness and makes unconfigured diagnostics history links visibly disabled.
 
-Production Home Assistant was not accessed for mutation, restarted, or installed. No physical equipment command or firmware installation was performed. No production credentials or identifiers were copied.
+## Exact-SHA validation
 
-## Implemented and tested
+The exact code candidate `0c8b8f4a09aaa7854460d7c179d42f5f0d290d2f` passed GitHub Actions on Ubuntu 24.04, Python 3.14.2, Node.js 22, HA Core 2026.11.3, frontend 20261028.8 and Chromium:
 
-- Equipment Model and options flow use cached coordinator data plus explicit local group/member selection and zone-to-climate bindings. No membership is inferred from room names or shared point values. Temporarily missing selected IDs are retained.
-- HVAC Equipment Device model and measurement entities expose fresh, unambiguous native readings where available; loop temperature differential is explicitly calculated.
-- HVAC, diagnostics and DHW Lovelace cards are registered through the integration with visual configuration editors. HVAC renders model zones and native values. It provides per-zone mode/temperature calls only when state is fresh and native entity capabilities/ranges are explicit. It suppresses duplicate pending actions, surfaces failures, allows retry, and does not directly call myUplink.
-- DHW and diagnostics cards are read-only. DHW target propagation and equipment write ownership remain unverified.
-- Existing Template Climate entities were not retired or renamed. No history migration is implemented.
-- Synthetic HVAC/demo values and mocked service calls are not live Home Assistant or equipment acceptance.
+- 54 Python unit/regression tests.
+- 23 frontend tests.
+- Four isolated Core cases passed (5 warnings).
+- Compile/import and JS syntax checks passed.
+- Signed-in isolated HA frontend rendered HVAC, DHW and diagnostics at desktop/mobile sizes; unavailable state, native picker and HVAC editor were checked. A mocked mobile climate action was dispatched.
+- Core Lovelace tests covered dedicated/existing placement. SQLite Recorder history, entity IDs and device relationships survived synthetic options reload/rollback.
+- [Exact validation run and screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998895) · [Screenshot artifact](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998895/artifacts/15332130347)
+- [Hassfest passed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998904). [Synthetic demo passed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998883).
+- [HACS failed](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46314998928) because required repository topics are absent and Issues are disabled. This requires owner/admin repository settings.
 
-## Exact validation evidence
+## Ten-priority outcome and deferred acceptance
 
-At exact documentation-only commit cca69115c20e97ee2f7fd8f14e0799b94d3250fd (which includes the same tested implementation source):
+The detailed matrix is [docs/CLIMATEMASTER_ACCEPTANCE_STATUS.md](docs/CLIMATEMASTER_ACCEPTANCE_STATUS.md); the roadmap summarizes all ten implementation priorities. Production-equivalent migration/rollback is explicitly **deferred acceptance**, sufficient synthetic Recorder/entity evidence meets this remote phase, and production-copy unavailability is not a development blocker.
 
-- Python regression tests: 40 passed.
-- Frontend Node tests: 17 passed.
-- Python compile and changed-module imports: passed.
-- JavaScript syntax check: passed.
-- Hassfest: passed.
-- Synthetic HVAC, diagnostics and DHW desktop/mobile screenshot workflow: passed. Artifact climatemaster-synthetic-screenshots, run [46300991682](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991682).
-- Validation workflow: [46300991692](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991692).
-- Hassfest workflow: [46300991690](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991690).
-- HACS workflow: [46300991705](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46300991705) failed only because owner-controlled repository metadata is missing: valid HACS topics and Issues enabled. No repository settings were changed.
+Next acceptance requiring external evidence:
 
-These checks cover tests and synthetic rendering only. There is no isolated Home Assistant test-instance acceptance, fresh live telemetry validation or physical write verification.
+1. Owner-confirm physical membership for the two equipment units and ten thermostats; keep downstairs/upstairs and firmware constraints as recorded.
+2. Provide native metadata or authorized observation for myUplink fan/humidity, DHW shared target and heating source, and missing diagnostics parameter mappings.
+3. Establish attributable physical iGate/app mode command source, intent and order plus safe equipment-wide Off semantics before enabling external synchronization.
+4. When staging is authorized, preserve and compare the existing integration files/options, Template Climate entities, automation/dashboard references and Recorder data through candidate install and previous-version rollback.
+5. Owner/admin resolves HACS repository topics/Issues metadata.
+6. Reconcile local worktree state before integration. Keep PR draft until review; merge, production installation/restart, physical commands, firmware, repository settings changes and release publication remain separately gated.
 
-## Unresolved implementation gates
+## Prior test-attribution correction
 
-1. Build a backend-owned equipment command coordinator for shared Heat/Cool synchronization; preserve Off zones, setpoints and group isolation, serialize/rate-limit commands, and handle acknowledgment, stale responses and partial failure. Use mocks until an isolated HA test path exists; physical writes require separate approval.
-2. Verify both physical equipment identities and zone memberships from native coordinator responses or owner-confirmed records. Do not infer the upstairs group or enable its Smart Home Zones before firmware upgrade.
-3. Test the Options Flow, device registry relationships, climate card picker, per-zone services, cancellation/unload and entity availability in an isolated Home Assistant instance.
-4. Verify native DHW controls/propagation and source behavior. Keep application DHW card read-only until control ownership is established.
-5. Complete missing compressor, energy and fault diagnostic mappings; do not label derived values as native or present COP without reliable thermal/electrical inputs.
-6. Demonstrate Template Climate entity ID and recorder continuity before migration; preserve current entities meanwhile.
-7. Implement dashboard placement only through supported Lovelace APIs. The native picker/editor works; no placement wizard exists.
-8. Resolve HACS repository metadata through owner/admin action. HACS failure is not an application regression.
-9. Apply and read back the sanitized HA handoff patch with an authorized HA file editor. The actual packages/climatemaster_handoff.md remains unmodified.
-10. Before more work, run local status/worktree/branch checks from DAILY_START.md in a functioning local checkout and reconcile it with this remote checkpoint.
+The earlier daily-review runs `46300991692`, `46300991690`, `46300991682` and `46300991705` checked out `23ed77031dc0cd7870ac9eed2fdba25fdeaa2b12`, not `cca69115c20e97ee2f7fd8f14e0799b94d3250fd`. Commits through `79365a913412b4f8cd34b81a83d3bdf74fbfb361` after the tested SHA were documentation-only. Keep later docs-only commit attribution separate from tested source SHA.
 
-## Deployment and recovery
+## Recovery and next action
 
-Candidate installation, production configuration changes, Core restart and equipment writes remain gated. Before any approved production installation, create and verify file-level backup of the complete current integration directory and myUplink options. Preserve credentials, 600-second interval, firmware enabled, notifications disabled, upstairs Smart Home Zones exclusion, five supported downstairs device selections, entity IDs and history.
+No production changes exist to roll back. For later approved staging, preserve the complete existing integration directory and options, perform a narrow file-level restore on failure, validate configuration, and restart only with the separate approval. Do not remove Template Climate entities before continuity acceptance.
 
-Rollback: restore the exact backed-up integration tree and prior config-entry options, validate configuration, and restart only with separate approval. No production backup was made in this session.
+Next action: owner reviews draft PR #1 and deferred acceptance requirements. Keep the beta.5 candidate and PR unmerged while local branch ownership, HACS metadata and live acceptance are resolved.
 
-## Documentation record
+## 2026-11-29 approved HVAC design restoration checkpoint
 
-- AGENTS.md, DAILY_START.md, DAILY_CLOSE.md and DOCUMENTATION_INDEX.md added from the owner-provided workflow commit.
-- HANDOFF.md now records the exact implementation, validation evidence, blockers, recovery and next actions.
-- MORNING_REVIEW.md contains the dated executive summary and links.
-- docs/CLIMATEMASTER_APPLICATION.md, docs/CLIMATEMASTER_ROADMAP.md, docs/PHASE4D.md, docs/patches/climatemaster_handoff_application_checkpoint.patch, and docs/releases/1.8.6-beta.3.md remain the detailed project references.
+The new source of truth is [docs/design/HVAC_UI_SPECIFICATION.md](docs/design/HVAC_UI_SPECIFICATION.md), covering the desktop/phone responsive HVAC card and matching Diagnostics/DHW page language. The remote implementation restores compact horizontal desktop zone rows, a dedicated portrait row layout with stacked temperature/RH and separate target controls, equipment mode/selection, operating-state rings and animation, native capability gating, and matching dark panels for diagnostics and read-only DHW. Backend safety and command flow stay unchanged.
 
-## Next executable task
+The exact source SHA and authenticated screenshot matrix for this work will be added after GitHub Actions completes. Required evidence: desktop, tablet and phone screenshots of all three authenticated HA views; five HVAC states on one synthetic equipment view; picker/editor and one mocked action. No physical validation is represented. Owner visual acceptance is required before finalizing the next release candidate.
 
-In a functioning local checkout, verify git status/worktree/branch ownership. Then review the tested candidate and begin isolated Home Assistant acceptance for equipment options and one mapped thermostat. Keep group synchronization and physical commands gated until mocked coordination and owner approval are complete.
+The two supplied original PNGs were not readable from the local Windows paths in this GitHub-only session because the local/browser runtime was unavailable. docs/design/references/README.md records the asset handoff. Import the unchanged originals before claiming that the design reference archive is complete.
+
+
+## Authenticated visual checkpoint — 2026-11-29
+
+- Tested code SHA: [f941700c48bd8ba45b5b5d7192cf19320e219b55](https://github.com/JeffBasso/home-assistant-myuplink/commit/f941700c48bd8ba45b5b5d7192cf19320e219b55). The later documentation checkpoint is separate and does not change tested code.
+- Permanent design authority: [HVAC UI Specification](docs/design/HVAC_UI_SPECIFICATION.md). The HVAC card now has compact desktop/tablet rows and a dedicated portrait layout with stacked current temperature/RH, independent per-zone power, temperature and capability-gated humidity step controls, equipment selection and Heat/Cool controls, state rings, 2-second activity pulse, telemetry-driven fan rotation and native percent utilization gauge. The same dark panel, typography, spacing and availability language is applied to Diagnostics and read-only DHW. Backend/coordinator safety and command path are unchanged.
+- The authenticated HA staging run [46324353730](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353730) passed 54 Python tests, 26 frontend regression tests, four isolated Core cases, compile/import/JavaScript syntax and the authenticated frontend. It captured 10 images in the [screenshot artifact](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353730/artifacts/15335297838): HVAC, Diagnostics and DHW at desktop 1720×1050, tablet 1024×1180 and phone 390×844, plus the native card editor. The phone run verified five zone rows fit and no horizontal page overflow. Writes were mocked; all data was synthetic.
+- The [synthetic browser demo](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324353737) and [Hassfest](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324359098) passed. The [HACS check](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46324359220) still fails for repository topics/Issues settings requiring owner/admin action.
+- The isolated HA frontend emitted 12 pageerror events during page capture and 3 during editor/interaction checks with message “Object” and an empty stack. The test harness could not attribute these events; only traceable browser exceptions fail the test. The page, card picker/editor, screenshots and mocked control completed. Include these unclassified harness signals in owner review rather than labeling them application defects or ignoring them as proven harmless.
+- Owner visual acceptance remains pending. Keep PR #1 draft and do not finalize a release candidate until the owner reviews the screenshots. The two original approved PNG files could not be read from their supplied local Windows paths in this GitHub-only session; [reference asset README](docs/design/references/README.md) tracks the exact file handoff. No substitute images were created.
+- No production Home Assistant, live API write, or physical equipment was accessed. Production and Glen Ellyn acceptance remain unexecuted.
+
+
+## 2026-11-30 frontend correction — in progress, visual acceptance failed
+
+Owner rejected the previous screenshots and directed focused frontend work without backend changes. Latest owner direction prioritizes readable controls over fitting all five zones on a phone: narrow card containers need compact two-row tiles with name/power/current temperature/RH in row one and both setpoints in row two, with normal vertical scrolling.
+
+Starting remote head was 0e0418c33117061e03cd0b3f0b8c19f88af449fe; local staged/unstaged/unpushed work is unknown. The remote branch remains isolated and PR #1 remains draft. Do not access production HA.
+
+The code checkpoint 168d99cfefcb999d38288f5136d8cea95217c61a uses container queries, explicit light text tokens on dark surfaces, larger compact controls, a two-row narrow HVAC layout, panel views in the isolated fixture and a separate card-picker view. It removes the contradictory simulated heating zone from the cooling equipment. The authenticated run [46328623790](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46328623790) passed 54 Python, 26 frontend, 4 isolated Core cases and browser checks at card widths 320, 375, 450, 600, 800 and 1200. The checks currently cover control containment, button overlap, target sizes and one foreground color; they do not prove full WCAG contrast, text clipping or dark-theme acceptance. [Authenticated screenshots](https://github.com/JeffBasso/home-assistant-myuplink/actions/runs/46328623790/artifacts/15337496672) were visually inspected via Actions workflow 46328891363.
+
+The screenshot review confirms full-width dedicated HA views and improved foreground contrast. The tablet HVAC controls are spread too far apart. Diagnostics still has only one equipment group and excessive repeated empty sections, with sparse synthetic telemetry. DHW is still a basic small read-only tile rather than the requested dedicated presentation. Separate representative heating and cooling fixtures, light and dark theme coverage, rigorous WCAG AA contrast checks, text overflow/overlap assertions and complete visual iteration remain unfinished. The earlier UI specification's five-zones-on-screen goal is superseded by the owner's new readability direction and must be updated. The approved original PNG files are still missing from docs/design/references. Do not submit the current screenshots as visual acceptance or finalize the release candidate.
+
+The temporary .github/workflows/inspect-visual-evidence.yaml downloads synthetic screenshots from a prior Actions run and emits a reduced contact sheet in job logs for inspection because local/browser runtimes fail with helper_unknown_error. Remove or update this workflow after visual work. The prior unclassified Home Assistant pageerror events and HACS repository settings failure remain unresolved. No production access, equipment commands, install, merge or release occurred.
+
+Next: tighten tablet spacing, redesign Diagnostics for two configured equipment models and representative native synthetic telemetry, create a DHW presentation with supported state only, update the specification and browser assertions for both HA themes, capture and inspect each iteration, then update PR #1 and run exact-SHA validation.
