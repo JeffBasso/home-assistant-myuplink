@@ -12,9 +12,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: climatemaster-synthetic-screenshots
+          name: climatemaster-authenticated-staging
           path: screenshots
-          run-id: 46327751497
+          run-id: 46328221306
           github-token: ${{ github.token }}
       - name: Create inspection image
         run: |
