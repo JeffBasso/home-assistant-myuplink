@@ -453,12 +453,12 @@ class ClimateMasterHvacCard extends HTMLElement {
       .fan-spin{animation:cm-fan-spin 2s linear infinite;transform-origin:center}
       @keyframes cm-pulse{0%,100%{filter:drop-shadow(0 0 1px currentColor)}50%{filter:drop-shadow(0 0 8px currentColor)}}
       @keyframes cm-fan-spin{to{transform:rotate(360deg)}}
-      @container (max-width:1100px) and (min-width:761px){
+      @container (max-width:1100px) and (min-width:951px){
         .labels,.zone{grid-template-columns:minmax(105px,1.25fr) minmax(78px,.8fr) minmax(60px,.6fr) minmax(40px,.4fr)
           minmax(108px,1.1fr) minmax(105px,1fr) minmax(60px,.5fr);gap:5px}
-        .adjust{width:38px;height:40px}.summary-metric{padding:4px 9px}
+        .adjust{width:40px;height:40px}.summary-metric{padding:4px 9px}
       }
-      @container (max-width:760px){
+      @container (max-width:950px){
         ha-card{padding:12px;border-radius:16px}
         header{gap:8px;flex-wrap:wrap}.title-group{gap:8px;flex-wrap:wrap}h1{font-size:20px}
         .health{font-size:13px}.equipment-select{max-width:100%;min-height:44px}
