@@ -104,6 +104,7 @@ try {
       ]) {
         await page.goto(dashboard + view);
         await page.getByRole("heading", { name: heading }).waitFor({ timeout: 25000 });
+        await page.waitForTimeout(750);
         await page.screenshot({ path: `${output}/${filename}-${layout}.png`, fullPage: true });
       }
       assertNoTraceablePageErrors("Authenticated page render", errors);
@@ -123,7 +124,7 @@ try {
       
       assert.equal(new URL(page.url()).pathname, "/climatemaster-staging/dhw");
       if (layout === "desktop") {
-        await page.goto(origin + "/climatemaster-staging/hvac?edit=1");
+        await page.goto(origin + "/climatemaster-staging/picker?edit=1");
         await page.getByRole("button", { name: "Add card", exact: true }).click({ timeout: 10000 });
         await page.locator('hui-dialog-create-card ha-tab-group-tab[panel="card"]').click();
         const picker = page.locator("hui-card-picker");

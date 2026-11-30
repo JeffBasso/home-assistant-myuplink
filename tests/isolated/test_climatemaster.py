@@ -326,12 +326,13 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
             {"title": "HVAC", "path": "hvac", "type": "panel", "cards": [
                 {"type": "custom:climatemaster-hvac-card", "equipment_entity": model_id},
             ]},
-            {"title": "Diagnostics", "path": "diagnostics", "type": "masonry", "cards": [
+            {"title": "Diagnostics", "path": "diagnostics", "type": "panel", "cards": [
                 {"type": "custom:climatemaster-diagnostics-card", "equipment_entity": model_id},
             ]},
-            {"title": "Domestic Hot Water", "path": "dhw", "type": "masonry", "cards": [
+            {"title": "Domestic Hot Water", "path": "dhw", "type": "panel", "cards": [
                 {"type": "custom:climatemaster-dhw-card", "entities": ["water_heater.synthetic"]},
             ]},
+            {"title": "Card picker test", "path": "picker", "type": "masonry", "cards": []},
         ]},
     })
     assert (await client.receive_json())["success"]
