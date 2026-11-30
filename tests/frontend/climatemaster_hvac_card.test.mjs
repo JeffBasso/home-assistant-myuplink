@@ -147,7 +147,7 @@ test("restores the approved responsive layout and common dark application theme"
   const { Card } = loadCard();
   const styles = Card.styles;
   for (const required of [
-    "grid-template-columns:minmax(115px,1.35fr)", ".current-stack{display:contents}",
+    "grid-template-columns:minmax(115px,1.35fr)", ".current-stack,.controls-stack{display:contents}",
     "@container (max-width:760px)", "grid-template-columns:repeat(2,minmax(0,1fr))",
     ".adjust{width:44px;height:44px", "cm-pulse 2s", "cm-fan-spin 2s",
   ]) assert.ok(styles.includes(required), required);
