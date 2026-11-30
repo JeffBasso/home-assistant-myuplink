@@ -14,7 +14,7 @@ jobs:
         with:
           name: climatemaster-authenticated-staging
           path: screenshots
-          run-id: 46328221306
+          run-id: 46328623790
           github-token: ${{ github.token }}
       - name: Create inspection image
         run: |
