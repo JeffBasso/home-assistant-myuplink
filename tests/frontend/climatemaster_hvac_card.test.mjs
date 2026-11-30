@@ -148,8 +148,8 @@ test("restores the approved responsive layout and common dark application theme"
   const styles = Card.styles;
   for (const required of [
     "grid-template-columns:minmax(115px,1.35fr)", ".current-stack{display:contents}",
-    "@media(max-width:700px)", "minmax(0,1fr) 50px minmax(128px,1.15fr)",
-    ".adjust{width:40px;height:40px", "cm-pulse 2s", "cm-fan-spin 2s",
+    "@container (max-width:760px)", "grid-template-columns:repeat(2,minmax(0,1fr))",
+    ".adjust{width:44px;height:44px", "cm-pulse 2s", "cm-fan-spin 2s",
   ]) assert.ok(styles.includes(required), required);
   assert.doesNotMatch(styles, /overflow-x:\\s*auto/);
 });

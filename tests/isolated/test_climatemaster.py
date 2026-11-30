@@ -281,7 +281,7 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
         "setpoint": 71, "climate_entity_id": native_id,
     }]
     demo_entities = [
-        ("climate.synthetic_heating", "heat", "Heating Zone", 69.8, 44, 70, "heating"),
+        ("climate.synthetic_standby", "cool", "Standby Zone", 69.8, 44, 70, "idle"),
         ("climate.synthetic_idle", "heat", "Idle Zone", 71.1, 41, 71, "idle"),
         ("climate.synthetic_off", "off", "Off Zone", 68.4, 43, 68, "off"),
         ("climate.synthetic_unavailable", "unavailable", "Unavailable Zone", None, None, None, ""),
@@ -323,7 +323,7 @@ async def capture_authenticated_dashboard(hass, hass_client, token, hass_ws_clie
     await client.send_json({
         "id": 2, "type": "lovelace/config/save", "url_path": "climatemaster-staging",
         "config": {"views": [
-            {"title": "HVAC", "path": "hvac", "type": "masonry", "cards": [
+            {"title": "HVAC", "path": "hvac", "type": "panel", "cards": [
                 {"type": "custom:climatemaster-hvac-card", "equipment_entity": model_id},
             ]},
             {"title": "Diagnostics", "path": "diagnostics", "type": "masonry", "cards": [

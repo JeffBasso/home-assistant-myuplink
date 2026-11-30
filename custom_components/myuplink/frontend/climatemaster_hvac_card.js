@@ -6,7 +6,7 @@ const TARGET_HUMIDITY_FEATURE = 4;
 const FAN_MODE_FEATURE = 8;
 const MAX_STALE_MS = 25 * 60 * 1000;
 const SHARED_THEME = `
-  :host{display:block;color:var(--primary-text-color,#f3f6fa);--edge:var(--divider-color,#344653);font-family:Roboto,"Noto Sans",sans-serif;font-variant-numeric:tabular-nums;max-width:100%}
+  :host{display:block;container-type:inline-size;color:#f3f6fa;--cm-foreground:#f3f6fa;--cm-secondary:#c7d2db;--edge:#526471;font-family:Roboto,"Noto Sans",sans-serif;font-variant-numeric:tabular-nums;max-width:100%}
   ha-card{display:block;box-sizing:border-box;width:100%;max-width:100%;overflow:hidden;padding:clamp(12px,1.5vw,22px);color:inherit;
     background:linear-gradient(145deg,#101f2b 0%,#08131d 72%,#061019 100%);border:1px solid #253744;border-radius:20px;
     box-shadow:0 8px 28px rgba(0,0,0,.28)}
@@ -14,12 +14,12 @@ const SHARED_THEME = `
   h1{margin:0;font-size:clamp(20px,2.4vw,30px);line-height:1.16;font-weight:650;letter-spacing:.01em}
   h2{font-size:clamp(15px,1.5vw,19px);line-height:1.2;font-weight:600}
   b{font-weight:650}
-  small{display:block;color:var(--secondary-text-color,#b8c2cc);font-size:11px}
-  footer{margin-top:12px;padding:4px 2px;color:var(--secondary-text-color,#b8c2cc);font-size:11px;line-height:1.4}
-  .health,.page-status{display:inline-flex;align-items:center;gap:7px;color:var(--secondary-text-color,#b8c2cc);font-size:13px;text-transform:capitalize}
+  small{display:block;color:var(--cm-secondary);font-size:11px}
+  footer{margin-top:12px;padding:4px 2px;color:var(--cm-secondary);font-size:11px;line-height:1.4}
+  .health,.page-status{display:inline-flex;align-items:center;gap:7px;color:var(--cm-secondary);font-size:13px;text-transform:capitalize}
   .health:before,.page-status:before{content:"";width:10px;height:10px;flex:none;border-radius:50%;background:#83909b}
   .health.online:before,.page-status.online:before{background:#12ed38;box-shadow:0 0 10px rgba(18,237,56,.6)}
-  .muted{opacity:.62}
+  .muted{opacity:1}
   @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 `;
 
@@ -298,8 +298,8 @@ class ClimateMasterHvacCard extends HTMLElement {
         </div>
         <span class="zone-status"><i class="${operating && available ? "pulse" : ""}"></i>${this._escape(status)}</span>
         <div class="current-stack">
-          <span class="reading"><b>${renderedValue(current, unit)}</b><small>Temp</small></span>
-          <span class="reading"><b>${renderedValue(humidity, "%")}</b><small>RH</small></span>
+          <span class="reading current-temp"><b>${renderedValue(current, unit)}</b><small>Temp</small></span>
+          <span class="reading current-rh"><b>${renderedValue(humidity, "%")}</b><small>RH</small></span>
         </div>
         <div class="controls-stack">
           <span class="target temp-target">
@@ -417,12 +417,12 @@ class ClimateMasterHvacCard extends HTMLElement {
       .zone.heat{border-color:#ff2045;background:linear-gradient(90deg,rgba(123,9,28,.78),rgba(32,12,19,.83));box-shadow:inset 0 0 17px rgba(255,32,69,.18),0 0 8px rgba(255,32,69,.14)}
       .zone.cool{border-color:#08c8ee;background:linear-gradient(90deg,rgba(0,72,106,.7),rgba(6,23,35,.9));box-shadow:inset 0 0 16px rgba(0,190,255,.16)}
       .zone.idle .zone-status{color:#14ec3c}.zone.off .zone-status{color:#adb7bf}
-      .zone.unavailable,.zone.muted{opacity:.68;border-color:#56616a}
+      .zone.unavailable,.zone.muted{border-color:#71818c}
       .zone-name{display:flex;align-items:center;gap:7px;min-width:0}
       .details{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;flex:1;font:inherit;font-size:clamp(13px,1.35vw,17px);font-weight:650;color:inherit;border:0;background:none;cursor:pointer}
       .details ha-icon{--mdc-icon-size:23px;flex:none;color:#ccd5dc}.details span{overflow-wrap:anywhere}
       .zone-action{font:inherit;color:inherit;border:0;cursor:pointer}
-      .zone-action:disabled{opacity:.4;cursor:default}
+      .zone-action:disabled{opacity:.8;cursor:default}
       .power{display:grid;place-items:center;flex:none;width:42px;height:42px;border:2px solid #56646c;border-radius:50%;
         color:#edf2f5;background:radial-gradient(circle,#34434d 20%,#14222c 75%);box-shadow:0 0 9px rgba(190,206,216,.17)}
       .power ha-icon{--mdc-icon-size:27px}.zone.heat .power{color:#fff;border-color:#ff3549;background:radial-gradient(circle,#f32937,#8a0717);box-shadow:0 0 15px rgba(255,28,57,.6)}
@@ -442,58 +442,46 @@ class ClimateMasterHvacCard extends HTMLElement {
       .adjust{display:grid;place-items:center;width:40px;height:40px;flex:none;border:1px solid #576772;border-radius:10px;
         background:linear-gradient(145deg,#4d5b65,#26333c 72%);box-shadow:0 3px 6px rgba(0,0,0,.32);font-weight:700}
       .adjust:focus-visible,.power:focus-visible,.equipment-mode:focus-visible,.equipment-select:focus-visible{outline:2px solid #31d9fc;outline-offset:2px}
-      .mode{min-width:0;font-size:12px;color:var(--secondary-text-color)}
+      .mode{min-width:0;font-size:12px;color:var(--cm-secondary)}
       .mode-select,.environment-input{max-width:100%;min-height:36px;padding:4px 7px;font:inherit;color:inherit;background:#101e28;border:1px solid #455864;border-radius:9px}
       .pending{grid-column:1/-1;color:var(--warning-color,#ffd06a);font-size:11px}
       .environment{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;padding:5px 0}
       .environment label{display:flex;gap:5px;align-items:center;font-size:12px}
       .environment input{max-width:65px}
-      .zones{min-width:0}.empty{padding:10px;color:var(--secondary-text-color)}
+      .zones{min-width:0}.empty{padding:10px;color:var(--cm-secondary)}
       .pulse{animation:cm-pulse 2s ease-in-out infinite}
       .fan-spin{animation:cm-fan-spin 2s linear infinite;transform-origin:center}
       @keyframes cm-pulse{0%,100%{filter:drop-shadow(0 0 1px currentColor)}50%{filter:drop-shadow(0 0 8px currentColor)}}
       @keyframes cm-fan-spin{to{transform:rotate(360deg)}}
-      @media(max-width:1100px) and (min-width:701px){
+      @container (max-width:1100px) and (min-width:761px){
         .labels,.zone{grid-template-columns:minmax(105px,1.25fr) minmax(78px,.8fr) minmax(60px,.6fr) minmax(40px,.4fr)
           minmax(108px,1.1fr) minmax(105px,1fr) minmax(60px,.5fr);gap:5px}
         .adjust{width:38px;height:40px}.summary-metric{padding:4px 9px}
       }
-      @media(max-width:700px){
-        ha-card{padding:10px;border-radius:16px}
-        header{margin-bottom:8px;gap:6px}.title-group{gap:8px;flex-wrap:wrap}h1{font-size:19px}
-        .health{font-size:11px;white-space:nowrap}.equipment-select{max-width:52vw;padding:6px 23px 6px 9px;font-size:13px}
-        .summary{min-height:52px;padding:5px 6px;border-width:2px;border-radius:14px;margin-bottom:8px}
-        .equipment-mode-controls{gap:5px}.equipment-mode{min-width:75px;min-height:40px;padding:4px 7px;gap:4px;font-size:14px;border-radius:11px}
-        .equipment-mode ha-icon{--mdc-icon-size:21px}.summary-metric{min-width:56px;gap:5px;padding:3px 6px}
-        .summary-metric ha-icon{--mdc-icon-size:20px}.summary-metric b{font-size:13px}.summary-metric small{font-size:9px}
-        .gauge{width:34px;height:34px}.gauge:after{inset:5px}
+      @container (max-width:760px){
+        ha-card{padding:12px;border-radius:16px}
+        header{gap:8px;flex-wrap:wrap}.title-group{gap:8px;flex-wrap:wrap}h1{font-size:20px}
+        .health{font-size:13px}.equipment-select{max-width:100%;min-height:44px}
+        .summary{min-height:52px;padding:6px;flex-wrap:wrap;gap:5px}
+        .equipment-mode-controls{gap:6px;flex:1 1 165px}
+        .equipment-mode{min-width:70px;min-height:44px;padding:5px 8px;font-size:14px}
+        .summary-metric{min-width:0;flex:1;padding:4px 6px;gap:5px}
+        .summary-metric ha-icon{--mdc-icon-size:22px}.summary-metric b{font-size:14px}
+        .summary-metric small{font-size:11px}.gauge{width:36px;height:36px}.gauge:after{inset:6px}
         .labels{display:none}
-        .zone{grid-template-columns:minmax(0,1fr) 50px minmax(128px,1.15fr);grid-template-rows:40px 32px;gap:2px 6px;
-          min-height:80px;padding:5px 7px;border-radius:13px;margin-bottom:4px}
-        .zone-name{grid-area:1/1/2/2;gap:5px}.details{gap:5px;font-size:13px}.details ha-icon{--mdc-icon-size:18px}
-        .power{width:44px;height:44px}.power ha-icon{--mdc-icon-size:25px}
-        .current-stack{display:contents}
-        .current-temp{grid-area:1/2}.current-rh{grid-area:2/2}
-        .reading{justify-content:center;gap:3px;line-height:1}
-        .reading b{font-size:14px}.reading small{font-size:9px}
-        .controls-stack{display:contents}
-        .temp-target{grid-area:1/3}.humidity-target{grid-area:2/3}
-        .target{justify-content:space-between;gap:2px}
-        .target small{display:block;width:16px;flex:none;color:var(--secondary-text-color);font-size:9px}
-        .target b{min-width:29px;font-size:13px}
-        .adjust{width:40px;height:40px;border-radius:9px;font-size:17px}
-        .zone-status{grid-area:2/1;gap:5px;font-size:10px;white-space:nowrap}
-        .zone-status i{width:7px;height:7px}.mode{grid-area:3/1/-1/-1;justify-self:end}
-        .mode-select{min-height:34px;font-size:12px}
-        .pending{font-size:9px}
-        .environment{padding:2px 0}
-        footer{font-size:9px;margin-top:7px}
+        .zone{display:grid;grid-template-columns:minmax(0,1fr) minmax(118px,auto);grid-template-rows:auto auto;gap:8px;
+          min-height:0;padding:10px;border-radius:14px;margin-bottom:7px}
+        .zone-name{grid-area:1/1;gap:5px}.details{gap:4px;font-size:15px;line-height:1.2}
+        .details ha-icon{--mdc-icon-size:18px}.power{width:44px;height:44px}
+        .current-stack{display:flex;grid-area:1/2;align-items:center;justify-content:flex-end;gap:8px}
+        .reading{display:block;text-align:center;min-width:48px}.reading b{font-size:15px}.reading small{font-size:11px}
+        .controls-stack{display:grid;grid-area:2/1/3/3;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+        .target{justify-content:space-between;gap:3px}.target small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+        .target b{min-width:30px;font-size:14px}.adjust{width:44px;height:44px;border-radius:9px;font-size:18px}
+        .zone-status{grid-column:1/-1;font-size:12px}.mode{grid-column:1/-1;justify-self:end}
+        .pending,.environment{grid-column:1/-1}
       }
-      @media(max-width:350px){
-        .health{font-size:10px}.zone{grid-template-columns:minmax(0,1fr) 48px minmax(0,1.05fr);gap:2px 3px;padding:4px}
-        .details{font-size:11px}.power{width:40px;height:40px}.adjust{width:36px;height:38px}
-        .target b{min-width:24px;font-size:12px}
-      }
+
     `;
   }
 
@@ -612,15 +600,15 @@ class ClimateMasterDiagnosticsCard extends HTMLElement {
     .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     .metric{min-width:0;text-align:left;color:inherit;border:1px solid #344651;border-radius:13px;padding:12px;
       background:linear-gradient(145deg,#14232e,#08131c)}
-    .metric:not(:disabled){cursor:pointer}.metric:disabled{cursor:default;opacity:.72}
+    .metric:not(:disabled){cursor:pointer}.metric:disabled{cursor:default;opacity:1}
     .metric span,.metric small{display:block}.metric span{font-size:13px;color:#c6d0d8}
     .metric b{display:block;margin-top:7px;font-size:clamp(16px,1.6vw,22px)}
     .metric small{margin-top:6px;font-size:10px;line-height:1.35}
-    .muted{opacity:.62}.empty{margin:5px 0;color:var(--secondary-text-color)}
+    .muted{opacity:.62}.empty{margin:5px 0;color:var(--cm-secondary)}
     .calculated{display:flex;align-items:center;gap:12px;border:1px solid #344651;border-radius:13px;padding:12px;
       background:linear-gradient(145deg,#14232e,#08131c);font-size:18px}
     .calculated i{width:24px;height:24px;border:3px solid #10df39;border-radius:50%;box-shadow:0 0 10px rgba(16,223,57,.25)}
-    @media(max-width:700px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.metric{padding:9px}.metric small{font-size:9px}}
+    @container (max-width:700px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.metric{padding:9px}.metric small{font-size:9px}}
 `; }
 }
 
@@ -684,13 +672,13 @@ class ClimateMasterDhwCard extends HTMLElement {
       box-shadow:0 3px 9px rgba(0,0,0,.2)}
     article h2{margin:0 0 12px;font-size:clamp(15px,1.5vw,19px)}
     .values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 0;border-top:1px solid #334650;border-bottom:1px solid #334650}
-    .values small,article>small{display:block;color:var(--secondary-text-color,#b8c2cc);font-size:11px}
+    .values small,article>small{display:block;color:var(--cm-secondary);font-size:11px}
     .values b{display:block;margin-top:5px;font-size:clamp(16px,1.8vw,23px)}
     article>small{margin-top:9px}
     .muted{opacity:.62}
     .dhw-readonly{display:inline-flex;align-items:center;gap:7px;border:1px solid #3a4d57;border-radius:999px;padding:7px 11px;color:#c3cdd5;font-size:11px}
     .dhw-readonly i{width:9px;height:9px;border-radius:50%;background:#10dd38}
-    @media(max-width:700px){.tiles{grid-template-columns:1fr;gap:7px}article{padding:11px}.values{gap:5px}.values b{font-size:17px}.values small{font-size:10px}}
+    @container (max-width:700px){.tiles{grid-template-columns:1fr;gap:7px}article{padding:11px}.values{gap:5px}.values b{font-size:17px}.values small{font-size:10px}}
 `; }
 }
 class ClimateMasterDhwEditor extends HTMLElement {
